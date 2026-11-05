@@ -111,11 +111,11 @@
         <h2>QSOE</h2>
         <p class="lead">A QNX-inspired operating system with selectable kernels.</p>
 
-        <p class="news"><strong>News:</strong> QSOE&nbsp;0.4 is out — sound on every board and both
-           kernels, clean beside a full test suite; the base system installed as a package, with a
-           package manager and a C compiler that runs on QSOE; one C library and one boot archive for
-           both kernels, and QSOE/L on the K3 (October&nbsp;2026).
-           <a href="qsoe_0.4.html">What&#39;s new in&nbsp;0.4&nbsp;→</a></p>
+        <p class="news"><strong>News:</strong> QSOE&nbsp;0.5 is out — the real-time release: priority
+           inheritance, a hard-real-time task that holds its deadline while the machine is deliberately
+           abused, and the first measured worst-case latency figures; a real timer on every board,
+           and seL4&nbsp;17.0 under QSOE/L (November&nbsp;2026).
+           <a href="qsoe_0.5.html">What&#39;s new in&nbsp;0.5&nbsp;→</a></p>
 
         <p>QSOE ships in two variants that share one userspace and one build system.
            <span class="mono">QSOE/N</span> runs on <strong>Skimmer</strong>, a microkernel written
@@ -152,32 +152,32 @@
               <p>QSOE can be built from source or installed from pre-built binaries. Ready-made
                  images for each release are published at
                  <a href="https://github.com/qsoe-dev/dl">github.com/qsoe-dev/dl</a>
-                 (current release: <strong>0.4</strong>), with a <code>SHA512SUMS</code> file to check
+                 (current release: <strong>0.5</strong>), with a <code>SHA512SUMS</code> file to check
                  them by. The files are:</p>
               <ul class="tidy dl-list">
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/nvme.img.gz"><code>nvme.img.gz</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/nvme.img.gz"><code>nvme.img.gz</code></a>
                     — a ready-to-run, self-booting QEMU disk image (GPT): mr-bml in its EFI partition,
                     both kernels and the boot archive beside it, and a system volume with the base system
                     installed as a package. QEMU boots straight to the mr-bml menu, no
                     <code>-kernel</code> needed. The fastest way to see QSOE run; see
                     <strong>Running under QEMU</strong> below.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/virtio.img.gz"><code>virtio.img.gz</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/virtio.img.gz"><code>virtio.img.gz</code></a>
                     — a companion root disk used <em>only</em> when running <strong>QSOE/L</strong> under QEMU
                     (stock seL4 predates the interrupt controller QEMU's NVMe needs, so it mounts its root from a
                     virtio disk instead). Not needed for QSOE/N or for real hardware.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/run-nvme.sh"><code>run-nvme.sh</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/run-nvme.sh"><code>run-nvme.sh</code></a>
                     — the QEMU launcher for the two images.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/modpkg.cpio"><code>modpkg.cpio</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/modpkg.cpio"><code>modpkg.cpio</code></a>
                     — the boot archive: taskman, <code>init</code>, the C library, the shell, drivers and
                     utilities as a CPIO archive. One archive for every board and both variants: it carries
                     both taskmen, and each kernel takes its own.</li>
                 <li><strong>The Skimmer microkernel</strong> — the kernel of <strong>QSOE/N</strong>,
                     linked once per board, so take the one for yours:
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/skimmer-sifive.bin"><code>skimmer-sifive.bin</code></a> (HiFive
-                    Unmatched), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/skimmer-vf2.bin"><code>skimmer-vf2.bin</code></a>
-                    (StarFive VisionFive&nbsp;2), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/skimmer-k3.elf"><code>skimmer-k3.elf</code></a>
-                    (SpacemiT K3; <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/skimmer-k3.bin"><code>skimmer-k3.bin</code></a> is the same
-                    kernel as a flat image), or <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/skimmer-qemu.bin"><code>skimmer-qemu.bin</code></a>
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-sifive.bin"><code>skimmer-sifive.bin</code></a> (HiFive
+                    Unmatched), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-vf2.bin"><code>skimmer-vf2.bin</code></a>
+                    (StarFive VisionFive&nbsp;2), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-k3.elf"><code>skimmer-k3.elf</code></a>
+                    (SpacemiT K3; <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-k3.bin"><code>skimmer-k3.bin</code></a> is the same
+                    kernel as a flat image), or <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-qemu.bin"><code>skimmer-qemu.bin</code></a>
                     (QEMU <code>virt</code>). What the board decides is the load address; the platform
                     itself is read from the device tree at run time. So the QEMU and Unmatched images are
                     byte-for-byte identical, while the K3, whose DRAM starts at 4&nbsp;GiB, and the
@@ -186,12 +186,12 @@
                     loads a kernel and then does nothing recognizable.</li>
                 <li><strong>The seL4 kernel</strong> — the kernel of <strong>QSOE/L</strong>, booted by
                     mr-bml's <code>multiboot3</code> command with <code>modpkg.cpio</code> as its module:
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/sel4-sifive.elf"><code>sel4-sifive.elf</code></a>,
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/sel4-vf2.elf"><code>sel4-vf2.elf</code></a>,
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/sel4-qemu.elf"><code>sel4-qemu.elf</code></a>, and
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/sel4-k3-15.elf"><code>sel4-k3-15.elf</code></a> for the K3 (k3sel4, on
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-sifive.elf"><code>sel4-sifive.elf</code></a>,
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-vf2.elf"><code>sel4-vf2.elf</code></a>,
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-qemu.elf"><code>sel4-qemu.elf</code></a>, and
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-k3-15.elf"><code>sel4-k3-15.elf</code></a> for the K3 (k3sel4, on
                     fifteen harts).</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.4/bin/mrbml-efi-riscv64_1.0_riscv64.deb"><code>mrbml-efi-riscv64_1.0_riscv64.deb</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/mrbml-efi-riscv64_1.0_riscv64.deb"><code>mrbml-efi-riscv64_1.0_riscv64.deb</code></a>
                     — <strong>mr-bml</strong>&nbsp;1.0, QSOE's own bootloader (an EFI application for RISC-V),
                     as a Debian package for the board itself. It loads either variant and drives the boot
                     menu on real hardware. A package rather than a bare binary because the image has to
@@ -239,7 +239,7 @@ NVME_IMG=./nvme.img VIRTIO_IMG=./virtio.img ./run-nvme.sh l --uefi</pre>
           <details class="fold">
             <summary>Installation</summary>
             <div class="fold-body">
-              <p>Real hardware, real disk. QSOE 0.4 boots on the SiFive HiFive Unmatched (FU740), the
+              <p>Real hardware, real disk. QSOE 0.5 boots on the SiFive HiFive Unmatched (FU740), the
                  StarFive VisionFive&nbsp;2 (JH7110) and the SpacemiT K3 Pico-ITX, both variants on each.
                  This assumes a board already running Linux —
                  you'll be placing files on its existing EFI and boot partitions, so familiarity with the
@@ -329,7 +329,7 @@ make dist      <span class="c"># optional: the QEMU disk images (nvme.img.gz, vi
             <summary>Roadmap</summary>
             <div class="fold-body">
               <p>It is often said that the Linux kernel has no roadmap. QSOE does — the releases
-                 that carry it from today's <strong>0.4</strong> to <strong>1.0</strong> are mapped
+                 that carry it from today's <strong>0.5</strong> to <strong>1.0</strong> are mapped
                  out, feature by feature. A working plan, not a contract: milestones shift as the
                  work reveals what is really next, and they have.</p>
               <p>1.0 is a capability rather than a compatibility claim: <em>a RISC-V real-time
@@ -355,18 +355,21 @@ make dist      <span class="c"># optional: the QEMU disk images (nvme.img.gz, vi
                     QSOE/L on every hart. A disk that is only read can afford to be approximate; a disk
                     that is compiled on cannot — and 0.6 compiles on it. <em>(released September 2026 —
                     <a href="qsoe_0.3.html">release notes</a>)</em></li>
-                <li class="now"><code>0.4</code> — <strong>Sound out.</strong> Audio on every board and
+                <li><code>0.4</code> — <strong>Sound out.</strong> Audio on every board and
                     both kernels &mdash; HDMI, DisplayPort and the VisionFive&nbsp;2's jack &mdash; with a
                     player for WAV and Ogg Vorbis, clean beside the full test suite. Audio is the
                     instrument for every measurement from here to 1.0 — a dropped buffer is audible long
                     before it is visible — which is why it comes this early. With it: the base system as
                     a package, the <code>qupkg</code> package manager, and a C compiler that runs on
-                    QSOE. <em>(current —
+                    QSOE. <em>(released October 2026 —
                     <a href="qsoe_0.4.html">release notes</a>)</em></li>
-                <li><code>0.5</code> — <strong>The real-time package.</strong> Priorities, interrupt
-                    service threads, priority inheritance and bounded paths end to end: up to N
-                    hard-real-time tasks on an N-CPU system, with every step between an interrupt and
-                    the thread that services it accounted for.</li>
+                <li class="now"><code>0.5</code> — <strong>The real-time package.</strong> Priorities,
+                    interrupt service threads, priority inheritance and bounded paths end to end: up to
+                    N hard-real-time tasks on an N-CPU system, with every step between an interrupt and
+                    the thread that services it accounted for. A task holds its deadline while the rest
+                    of the system is deliberately abused, and the first worst-case latency figures are
+                    measured. <em>(current —
+                    <a href="qsoe_0.5.html">release notes</a>)</em></li>
                 <li><code>0.6</code> — <strong>Self-hosting.</strong> The compiler runs on the target,
                     against the writable filesystem, and rebuilds QSOE from source on the board.</li>
                 <li><code>0.7</code> — <strong>Hardening, and the first long run.</strong> Leak hunts,

@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QSOE 0.5 — release notes · QSOE Systems</title>
+  <meta name="description" content="QSOE 0.5 release notes: the real-time release. A task that holds its deadline under deliberate abuse and a first worst-case latency figure, with conditions; priority inheritance on both kernels; a timer on every board; seL4 17.0.0; a permissions audit; and everything else that changed since 0.4.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ---- release-notes page, expressed in the shared tokens ---- */
+
+    .panels .panel + .panel { margin-top: 1.5rem; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-deep);
+      margin: 0 0 0.4rem;
+    }
+    .panel h2.rel {
+      font-size: clamp(1.9rem, 5vw, 2.4rem);
+      line-height: 1.15;
+      margin: 0 0 0.3rem;
+    }
+    .relmeta {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent-deep);
+      margin: 0 0 1.4rem !important;
+      opacity: 0.9;
+    }
+
+    /* component-set table */
+    .vtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 0.4rem 0 0.4rem;
+    }
+    .vtable th, .vtable td {
+      text-align: left;
+      padding: 0.42rem 0.7rem 0.42rem 0;
+      border-bottom: 1px solid rgba(14, 124, 147, 0.16);
+      color: var(--ink-soft);
+    }
+    .vtable th {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--accent-deep);
+      font-weight: 500;
+    }
+    .vtable td.v { font-family: var(--font-mono); white-space: nowrap; }
+    .vtable td.now { color: var(--ink); font-weight: 500; }
+    .vtable .what { color: var(--ink); }
+
+    /* table of contents */
+    .toc {
+      list-style: none;
+      margin: 0.6rem 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.1rem;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+    .toc a { text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* a highlight: bold lead-in, then prose */
+    .hl { margin: 0 0 1.15rem; color: var(--ink-soft); }
+    .hl b { color: var(--ink); }
+    .hl:last-child { margin-bottom: 0; }
+
+    /* nested detail under a tidy bullet */
+    ul.tidy li p { margin: 0.25rem 0 0; }
+    ul.tidy ul.tidy { margin-left: 1rem; }
+
+    .note {
+      margin: 1.2rem 0 0;
+      padding: 0.7rem 1rem;
+      border-left: 3px solid var(--accent);
+      background: var(--code-bg);
+      border-radius: 0 8px 8px 0;
+      color: var(--ink) !important;
+      font-size: 0.94rem;
+    }
+
+    pre.cmd {
+      margin: 0.5rem 0 1rem;
+      padding: 0.75rem 0.95rem;
+      background: var(--code-bg);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    pre.cmd .c { color: var(--accent-deep); }
+
+    .panel h3:first-of-type { margin-top: 1.4rem; }
+
+    /* ---- collapsible sections, same idiom as the front page ---- */
+    .folds { margin-top: 1.4rem; }
+    .fold { border-top: 1px solid rgba(14, 124, 147, 0.18); }
+    .fold:last-child { border-bottom: 1px solid rgba(14, 124, 147, 0.18); }
+    .fold > summary {
+      list-style: none;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-deep);
+      padding: 0.95rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      user-select: none;
+    }
+    .fold > summary::-webkit-details-marker { display: none; }
+    .fold > summary::before {
+      content: "\25B8";
+      color: var(--accent);
+      display: inline-block;
+      transition: transform 0.18s ease;
+    }
+    .fold[open] > summary::before { transform: rotate(90deg); }
+    .fold[open] > summary { color: var(--ink); }
+    .fold > summary:hover { color: var(--accent); }
+    .fold-body { padding: 0 0 1.05rem 1.45rem; }
+    .fold-body p { margin: 0 0 1rem; color: var(--ink-soft); }
+    .fold-body p.lead { color: var(--ink); }
+    .fold-body ul.tidy { margin: 0.4rem 0 1rem; }
+    .fold-body h3:first-of-type { margin-top: 0.6rem; }
+    @media (prefers-reduced-motion: reduce) {
+      .fold > summary::before { transition: none; }
+    }
+  </style>
+</head>
+<body class="subpage">
+  <div class="sky-cloud c1" aria-hidden="true"></div>
+  <div class="sky-cloud c2" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="site-head">
+      <a href="index.html"><img class="emblem" src="emblem.svg" alt="" aria-hidden="true"></a>
+      <h1 class="site-title"><a href="index.html">QSOE&nbsp;Systems</a></h1>
+      <nav class="tabs">
+        <a class="tab" href="index.html">QSOE OS</a>
+        <a class="tab" href="hfi/index.html">HFI</a>
+        <a class="tab" href="index.html#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main class="panels">
+
+      <!-- ================= OVERVIEW ================= -->
+      <section class="panel">
+        <p class="eyebrow">Release notes</p>
+        <h2 class="rel">QSOE&nbsp;0.5</h2>
+        <p class="lead">Real time &mdash; a task that holds its deadline while the machine is abused on
+           purpose, and a first worst-case latency figure, with its conditions.</p>
+        <p class="relmeta">November 2026 · succeeds 0.4 (October 2026) · Apache-2.0</p>
+
+        <p>0.5 is the real-time release. The roadmap said it was done when two sentences were true: a
+           hard-real-time task holds its deadline while the rest of the system is deliberately abused,
+           and a first honest worst-case latency figure exists. Neither sentence had a program behind
+           it, so the cycle wrote them: <code>test_rtload</code> is the abuse,
+           <code>test_deadline</code> the task and <code>test_latency</code> the figure. They stand
+           outside the test suite, because the suite answers pass or fail and these answer with numbers
+           a person has to read. On the K3 under QSOE/N, in October, a task with 400&nbsp;&micro;s of
+           work every 2&nbsp;ms ran 15,000 periods against CPU spinners, a storm of process creations
+           and a disk written with an <code>fsync</code> behind every 32&nbsp;KiB, missed none, and was
+           released 7&nbsp;&micro;s late at worst. On the Unmatched under QSOE/L, on seL4 17.0.0, with
+           a process started every second, an interrupt reaches its thread in 3.0&nbsp;&micro;s at the
+           median and 17.9&nbsp;&micro;s at worst. Under a storm of process creations QSOE/L has no
+           figure yet for this kernel, and its last one, on the K3, was bad; Known gaps says how bad.</p>
+
+        <p>The figure earned its place before it was published. That same measurement on stock seL4
+           had a worst case of 83 to 96&nbsp;&micro;s against 7 to 11 on the idle machine, and nothing
+           in QSOE was slow: seL4 holds its kernel lock with interrupts off through up to 100 work units
+           of a revoke or a delete, and creating or ending a process is hundreds of them. The kernel is
+           now built to look for an interrupt every 10, and the suite takes the same 32 seconds. QSOE/N
+           went through the same hunt: a walk of 4096 channel slots at every process end, a 16&nbsp;MiB
+           unmap at every spawn from disk, and a console line printed inside a system call with
+           interrupts off for 3.7&nbsp;ms. A spawn storm on the K3 now has its worst interrupt at
+           49&nbsp;&micro;s, down from 83. What is left, and what nobody can yet explain, is under
+           <a href="#gaps">Known gaps</a>.</p>
+
+        <p>Around it: a thread that waits for a lower one now lends it its priority, on both kernels,
+           and both run one set of priority bands. Every board has a timer of its own for QSOE/L to
+           sleep on, so a sleep there no longer burns a hart. An audit of who may do what closed a
+           number of real holes, among them raw disks any user could read. Programs may be large:
+           <code>qfpc</code> now builds itself on QSOE/L. And sound, which 0.4 named as how this release
+           would be heard, was checked by ear on the boards during the cycle, including a song streamed
+           from a development station over the network, clean during a parallel compiler build on the
+           K3.</p>
+
+        <p>The release was verified on the VisionFive&nbsp;2. There the tagged build ran the suite twice
+           on each kernel: QSOE/N 172 passed, 0 failed; QSOE/L 159 passed, 0 failed, with 8 known gaps
+           and 4 skipped. The K3 and the Unmatched ran the build just before it, without the last fixes:
+           154 passed, 0 failed, 8 gaps and 4 skipped under QSOE/L on both.</p>
+
+        <h3>The component set</h3>
+        <table class="vtable">
+          <thead>
+            <tr><th>Component</th><th>What it is</th><th>0.4</th><th>0.5</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="what"><code>nq</code></td>
+                <td>QSOE/N — the Skimmer microkernel and its taskman</td>
+                <td class="v">0.36</td><td class="v now">0.39</td></tr>
+            <tr><td class="what"><code>lq</code></td>
+                <td>QSOE/L — the seL4 taskman, its seam and its kernel patches</td>
+                <td class="v">0.32</td><td class="v now">0.35</td></tr>
+            <tr><td class="what"><code>libc</code></td>
+                <td>the C library, <code>libqsoe</code> and <code>crt0</code></td>
+                <td class="v">0.25</td><td class="v now">0.28</td></tr>
+            <tr><td class="what"><code>quser</code></td>
+                <td>the shared userspace: shell, drivers, servers, utilities</td>
+                <td class="v">0.24</td><td class="v now">0.27</td></tr>
+            <tr><td class="what"><code>qupkg</code></td>
+                <td>the package manager (<a href="https://gitlab.com/qsoe/programs/qupkg">separate
+                    project</a>, shipped in the base system)</td>
+                <td class="v">0.2</td><td class="v now">0.4</td></tr>
+            <tr><td class="what"><code>k3sel4</code></td>
+                <td>seL4 for the SpacemiT K3 (<a href="https://gitlab.com/sel4-frontier/k3sel4">separate
+                    project</a>)</td>
+                <td class="v">&mdash;</td><td class="v now">0.4</td></tr>
+            <tr><td class="what"><code>mr-bml</code></td>
+                <td>the bootloader (separate project, shipped alongside)</td>
+                <td class="v">1.0</td><td class="v now">1.0</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.9rem;">The umbrella records the tested set in
+           <code>component.list</code>; <code>make prepare</code> checks out exactly these. seL4 is now
+           17.0.0. The firmware the boards run is HFI BIOS 1.4.2.</p>
+
+        <h3>On this page</h3>
+        <ul class="toc">
+          <li><a href="#highlights">Highlights</a></li>
+          <li><a href="#changes">Full change list</a></li>
+          <li><a href="#gaps">Known gaps</a></li>
+          <li><a href="#get">Getting it</a></li>
+        </ul>
+      </section>
+
+      <!-- ================= HIGHLIGHTS ================= -->
+      <section class="panel" id="highlights">
+        <h2>Highlights</h2>
+        <p class="lead">Thirteen things that make 0.5 a different system to depend on than 0.4.</p>
+
+        <p class="hl"><b>A deadline held under abuse.</b> <code>test_rtload</code> runs, in a process
+           of its own, CPU spinners, a spawn storm, a file rewritten with an <code>fsync</code> behind
+           every write, unpaced console output and a read over a station link. It proves each load is
+           running before the measurement starts, because a figure measured against pressure that was
+           not there is a figure about nothing. <code>test_deadline</code> is the periodic task: a
+           counted amount of work, not a spin on the clock, on an absolute schedule. On the K3 under
+           QSOE/N, with a 2&nbsp;ms period and 400&nbsp;&micro;s of work: released 3&nbsp;&micro;s late
+           at the median and 4 at worst when idle; 3 and 7 against spinners, spawns and disk, 15,000
+           periods, none missed, and adding the console flood changed nothing measurable. Under QSOE/L the same task, parking between releases, against one spinner, spawns
+           and disk: 17 and 53&nbsp;&micro;s, 15,000 periods, none missed. Both are October's figures,
+           QSOE/L's on seL4 16.0.0.</p>
+
+        <p class="hl"><b>A first worst-case latency figure.</b> <code>test_latency</code> arms a board
+           timer to fire at an instant it knows, and the thread attached to the interrupt reads the
+           CPU's counter as its first act on waking. The instant is measured, not assumed: the timer is
+           first polled with its interrupt off to calibrate the prediction, and the spread is printed as
+           the figure's uncertainty. The path is the whole of it: the interrupt controller, the kernel's
+           dispatch, the scheduler, the return to user level. On the Unmatched under QSOE/L, seL4
+           17.0.0, 20,000 interrupts a run: idle, 2.9 to 3.0&nbsp;&micro;s at the median and 7.0 to
+           10.9 at worst over four runs; with one process started per second, 17.0 to
+           17.9&nbsp;&micro;s at worst, 13.9 at p99.9, none past 50. On the K3 under QSOE/N the worst
+           under a spawn storm is 49&nbsp;&micro;s, none past 50. An emulator cannot measure either.</p>
+
+        <p class="hl"><b>Ten work units, not a hundred.</b> A revoke or a delete in seL4 runs with the
+           kernel lock held and interrupts off, and looks for a pending interrupt every
+           <code>KernelMaxNumWorkUnitsPerPreemption</code> units, about one capability each. Stock
+           seL4 says 100, so with a process started per second the Unmatched saw a worst case of 83 to
+           96&nbsp;&micro;s and 8 or 9 samples past 50. Built with 10: 17.0 to 17.9&nbsp;&micro;s and
+           none past 50. A preempted call is restarted with its work kept, taskman sees no difference,
+           and the suite ran in 32.3&nbsp;s against 32.2&nbsp;s.</p>
+
+        <p class="hl"><b>Priority inheritance, on both kernels.</b> On Skimmer a thread now lends its
+           priority through every kind of wait the kernel can see: a mutex and chains of them, a
+           message while it is the server's work, a pulse, a busy channel, whose every serving thread
+           is raised. A thread's own priority is kept apart from the one it runs at, and
+           <code>SchedGet</code> reports both. A mutex inherits unless told otherwise, as on QNX, and
+           <code>PRIO_PROTECT</code>'s ceiling holds. seL4 lends no priority, so on QSOE/L the C library
+           does the lending: a mutex raises its owner along a chain within the process, and a server
+           adopts a client's priority as a request arrives, until its next receive or a reply. Against
+           sixteen CPU hogs on QSOE/L, the suite's case acquires the mutex in 21&nbsp;ms with inheritance
+           and 522&nbsp;ms without. What QSOE/L cannot do yet is listed under Known gaps.</p>
+
+        <p class="hl"><b>One set of priorities, and a ceiling.</b> <code>&lt;qsoe/prio.h&gt;</code> names
+           the same numbers for both kernels: a new process at 10, servers at 16, interrupt threads at
+           21. An ordinary user's ceiling is 15, one below the servers, so no process without root can
+           starve a server, a driver or taskman; root's is 254. Taskman waits at 16 and does each request's
+           work at its client's priority, so a real-time task's spawn is served at its priority and a
+           compiler's is not served above 16. Until this cycle QSOE/L's servers ran at the default, 10,
+           where a CPU load at 12 starved every one of them.</p>
+
+        <p class="hl"><b>A timer of its own on every board.</b> seL4 keeps the architectural timer and
+           offers user level none, so a sleep on QSOE/L was a spin that held its hart. On the Unmatched
+           it was worse: <code>devu-xhci</code>'s hotplug thread, sleeping that way, stalled the boot.
+           Now <code>devt-plat</code> owns a spare timer block and holds each sleeper's reply: the
+           goldfish RTC under QEMU, the soc-timer on the K3, the JH7110's timer on the
+           VisionFive&nbsp;2 &mdash; not in the firmware's device tree, so that driver is keyed on the
+           SoC &mdash; and a PWM block on the Unmatched, which has no timer for user level: a PWM is a
+           counter with comparators that raise interrupts, and that is all a wake-up needs. It takes pwm0, whose outputs light the LEDs, which go dark, and never a block a
+           <code>pwm-fan</code> node drives. On the K3, 200 sleeps of 2&nbsp;ms are 17&nbsp;&micro;s
+           late at the median and 21 at worst.</p>
+
+        <p class="hl"><b>seL4 17.0.0, which loses no IPI.</b> seL4 kept one slot per core for the IPI sent
+           to it, so a remote call could overwrite a reschedule in flight, and a thread made runnable on
+           an idle core never ran: in QEMU, about one suite run in eight hung. A patch of ours held it
+           through the cycle; 17.0.0 fixes it upstream, and QSOE/L now builds on that release with the
+           patch gone. Reboot and power-off used seL4's debug calls, which a release kernel does not have,
+           so a board asked to reboot simply stopped. seL4 now gives the root task an SBI capability, in
+           release kernels too, limited to System Reset and the Base extension.</p>
+
+        <p class="hl"><b>Who may do what.</b> Raw disks were 0644: any user could read the partitions,
+           and through them every file whatever its mode, <code>/etc/shadow</code> included. That was a
+           security hole, and it is closed: they are 0600. So were others. Any process could register a
+           name over <code>/dev/console</code> or a filesystem, be handed a copy of another's open file
+           by naming a number, bind itself to a root pipeline, map any physical address on QSOE/N, map
+           the network driver's live ring, or read a session's screen. <code>fs-tmpfs</code> checked no
+           permission at all. Each of these now asks who is making the request, and memory is granted to
+           one client or by a token rather than to everyone.</p>
+
+        <p class="hl"><b>Nothing a program asks stops the kernel.</b> On Skimmer one <code>ecall</code>
+           with a bad number, a <code>MAP_FIXED</code> over a mapped page, or a <code>pthread_detach()</code>
+           each stopped the machine. A call the kernel does not serve now ends the program with
+           <code>SIGSYS</code>, announced by name; a map over a map is refused with nothing changed;
+           <code>ThreadDetach</code> exists. And loops of crashing processes on the K3, thousands a
+           minute for hours, found the races that QEMU never showed: a thread freed before its registers
+           were saved, teardown and taskman's work on one process running at once on two harts, a
+           notice to a server dropped from a full ring. Taskman now tears a process down, as QNX's
+           process manager does, and a notice rides inside the object it is about, so none can be
+           lost.</p>
+
+        <p class="hl"><b>Large programs.</b> Every fixed address a process has is defined once, for both
+           kernels, in <code>&lt;qsoe/addrspace.h&gt;</code>, and a program has the first GiB to itself.
+           On QSOE/L no program could be larger than about 2&nbsp;MiB; it now takes images up to
+           64&nbsp;MiB of program region, 8&nbsp;MiB of it from the file. A program says how much stack it needs, by the linker, up to
+           8&nbsp;MiB. Under mallocng sits an arena that takes memory in chunks, where every small
+           mapping used to be a request to taskman and, on QSOE/L, 2&nbsp;MiB: <code>qfpc</code>
+           compiling itself asked for 2&nbsp;MiB and was given 336. It now builds itself on QSOE/L.</p>
+
+        <p class="hl"><b>USB beyond the keyboard.</b> <code>devu-xhci</code> takes message-signaled interrupts on PCI
+           controllers rather than polling them. It drives USB MIDI (<code>/dev/midi0</code>, tested with
+           an Akai MPK261), CDC-ACM serial ports (<code>/dev/acm0</code>, <code>acm1</code>) and DirtyJTAG
+           probes (<code>/dev/jtag0</code>), and <code>lsusb</code> asks a new <code>/dev/usb</code> what
+           is on the bus and what claimed it. On a K3, a bitstream went through <code>/dev/jtag0</code>
+           into an Olimex GateMate board and the FPGA machine's own loader took a program on
+           <code>/dev/acm0</code>.</p>
+
+        <p class="hl"><b>The system says what it is.</b> Both kernels keep a 16&nbsp;KiB ring of everything
+           they write to the console from the first line of the boot, and <code>sloginfo</code> now opens
+           with it: one time line from the kernel's first word through taskman to USB. The boot archive
+           carries its own package record, so <code>qupkg files qsoe-boot</code> lists the RAM disk and
+           <code>qupkg verify qsoe-boot</code> re-hashes it. <code>qupkg owner</code> names the package a
+           file came from. <code>/dev</code> nodes have device numbers of their own, and
+           <code>ttyname()</code> stands on them.</p>
+
+        <p class="hl"><b>A suite that reads, and a &ldquo;0 failed&rdquo; that means one thing.</b> Each
+           case is one line of short step names with its verdict in a column. On QSOE/L, a case of the
+           <code>[QSOE/N only]</code> tail that fails is a GAP, counted apart and listed, so 0&nbsp;failed
+           means the same on both kernels: nothing new is wrong. Every priority rule has a case, with a
+           control that must show the inversion. The tests left the image: they are the
+           <code>qsoe-tests</code> package, and <code>runtests</code> fetches and runs them.</p>
+      </section>
+
+      <!-- ================= THE FULL CHANGE LIST ================= -->
+      <section class="panel" id="changes">
+        <h2>The full change list</h2>
+        <p class="lead">Everything that changed since 0.4, by area. Open the parts you want &mdash;
+           or open them all and read it as one document.</p>
+        <div class="folds">
+
+          <details class="fold" id="realtime">
+            <summary>Real time</summary>
+            <div class="fold-body">
+          <h3>The figures</h3>
+          <table class="vtable">
+            <thead>
+              <tr><th>Measurement</th><th>Condition</th><th>Median</th><th>Worst</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Deadline, QSOE/N, K3: release lateness, 2&nbsp;ms period, 400&nbsp;&micro;s of
+                      work</td>
+                  <td>idle</td>
+                  <td class="v">3&nbsp;&micro;s</td><td class="v now">4&nbsp;&micro;s</td></tr>
+              <tr><td>the same, 15,000 periods, none missed</td>
+                  <td>spinners, 3,410 spawns, 22&nbsp;MiB written with <code>fsync</code></td>
+                  <td class="v">3&nbsp;&micro;s</td><td class="v now">7&nbsp;&micro;s</td></tr>
+              <tr><td>Deadline, QSOE/L, K3: the same task, parking; 15,000 periods, none missed</td>
+                  <td>1 spinner, spawns, disk</td>
+                  <td class="v">17&nbsp;&micro;s</td><td class="v now">53&nbsp;&micro;s</td></tr>
+              <tr><td>Interrupt to its thread, QSOE/N, K3</td>
+                  <td>idle, 100,000 interrupts</td>
+                  <td class="v">2.9&nbsp;&micro;s</td><td class="v now">5.3&nbsp;&micro;s</td></tr>
+              <tr><td>the same</td>
+                  <td>spawn storm; none past 50&nbsp;&micro;s</td>
+                  <td class="v">&mdash;</td><td class="v now">49&nbsp;&micro;s</td></tr>
+              <tr><td>Interrupt to its thread, QSOE/L, Unmatched, seL4 17.0.0, 20,000 interrupts a
+                      run, &plusmn;1&nbsp;&micro;s</td>
+                  <td>idle, four runs</td>
+                  <td class="v">2.9&ndash;3.0&nbsp;&micro;s</td>
+                  <td class="v now">7.0&ndash;10.9&nbsp;&micro;s</td></tr>
+              <tr><td>the same, stock seL4 (100 work units)</td>
+                  <td>one process started per second; 8 or 9 samples past 50&nbsp;&micro;s</td>
+                  <td class="v">&mdash;</td><td class="v now">83&ndash;96&nbsp;&micro;s</td></tr>
+              <tr><td>the same, as shipped (10 work units)</td>
+                  <td>one process started per second; p99.9 13.9&nbsp;&micro;s, none past
+                      50&nbsp;&micro;s</td>
+                  <td class="v">3.0&nbsp;&micro;s</td><td class="v now">17.0&ndash;17.9&nbsp;&micro;s</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.9rem;">The deadline rows and the idle K3 row are from October, QSOE/L's
+             on seL4 16.0.0. The K3 has not been re-measured on seL4 17.0.0 with 10 work units. On QSOE/L the interrupt is
+             measured through <code>devt-plat -P</code>; see <a href="#gaps">Known gaps</a> for what
+             that changes.</p>
+          <h3>The programs</h3>
+          <ul class="tidy">
+            <li><strong><code>test_rtload</code></strong>: five loads, each aimed at a different path
+                that could be unbounded. Every load is proven before the span starts, and one that was
+                asked for and could not run makes the program exit non-zero.</li>
+            <li><strong><code>test_deadline</code></strong>: the work is a counted number of units,
+                fitted on the idle machine, since a task that spins until the clock says 400&nbsp;&micro;s
+                does less work under load. The schedule is absolute, so a late release cannot push the
+                rest back and hide what it cost; the sample arrays are touched first, so a first-touch
+                fault is not recorded as the system being late. A missed deadline is in the exit status.
+                At a 1&nbsp;ms period with 200&nbsp;&micro;s of work on the K3 under QSOE/N, 5,000 periods
+                missed none, 33&nbsp;&micro;s at worst.</li>
+            <li><strong><code>test_latency</code></strong>: delays are pseudo-random, so samples cannot
+                fall into step with a periodic load; a watchdog ends the run, with the block's registers,
+                when an armed interrupt does not arrive; an interrupt earlier than predicted by more
+                than the uncertainty is reported as the figures not holding.</li>
+            <li><strong><code>devt-plat -P</code></strong>: on QSOE/L the timer server owns the
+                interrupt, and stopping it would turn every sleep into a spin and starve the load. So
+                the server, in this mode, arms for an instant the program names and answers with when its
+                interrupt thread woke. Off by default; root only; 50&nbsp;&micro;s to 250&nbsp;ms; one
+                probe at a time. A sample counts only when the arming it belongs to is proven to have
+                matched: an interrupt can arrive after the arming that raised it was replaced, and one
+                sample in 40,000 once came out 53&nbsp;&micro;s early.</li>
+            <li><strong>QEMU cannot say.</strong> Eight harts on an eight-core host miss 125 deadlines of
+                1,000: the guest's clock is the host's and its harts are host threads. It shows that the
+                programs work, and nothing about the system.</li>
+          </ul>
+          <h3>Paths hunted out</h3>
+          <ul class="tidy">
+            <li><strong>seL4 preemption</strong>: 10 work units, not 100 (see Highlights). A build
+                directory configured before this keeps its cache: delete its <code>kernel.elf</code>, or
+                <code>make distclean</code>.</li>
+            <li><strong>A process's end looked at every channel in the system</strong>: all 4096 slots, a
+                cache miss each, 30 to 55&nbsp;&micro;s with interrupts off at every end on the K3. Each
+                address space now lists its own channels. The teardown went from 55 to 25&nbsp;&micro;s
+                (worst 88 to 36), and a spawn storm's worst interrupt from 83 to 49.</li>
+            <li><strong>A spawn from disk unmapped a 16&nbsp;MiB window first</strong>, because its releases
+                did not give back exactly what its reads had mapped: 4096 slots and a TLB fence on every
+                hart, 50 to 77&nbsp;&micro;s per spawn with interrupts off. A read now reports what it
+                mapped, and one release gives exactly that back.</li>
+            <li><strong>A spawn broadcasts its TLB and I-cache change once</strong>, not once per window,
+                some ten times per spawn into M-mode on all harts. A transplant went from 28 to
+                9&nbsp;&micro;s on average, and a storm ran 10% more spawns.</li>
+            <li><strong>Setting the clock</strong> printed a line inside the system call, with interrupts
+                off for the 3.7&nbsp;ms it took to send. It prints nothing now.</li>
+            <li><strong>A crash storm</strong> no longer floods the console: the first 16 reports, then
+                one in 1,000, with a count.</li>
+            <li><strong>An interrupt thread's helpers</strong>: a thread created by an interrupt thread
+                inherits its band, so <code>devn-dwmac</code> and <code>devn-gem</code> now give their
+                watchdog and link helpers the server band. At 21, above taskman, one of them spinning on
+                taskman's hart stopped the K3's boot under QSOE/L.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="priorities">
+            <summary>Priorities</summary>
+            <div class="fold-body">
+          <h3>Both kernels</h3>
+          <ul class="tidy">
+            <li><strong><code>&lt;qsoe/prio.h&gt;</code></strong>: a new process at
+                <code>QSOE_PRIO_USER</code> (10; it was 16 on Skimmer), resource managers at
+                <code>QSOE_PRIO_SERVER</code> (16), interrupt threads at <code>QSOE_PRIO_IST</code> (21).
+                <code>qsoe_prio_band()</code> raises the caller to a band, and a refusal is announced.</li>
+            <li><strong>Servers and drivers take their band as they start.</strong> A thread attached to
+                an interrupt is in the interrupt band without asking; the audio interrupt thread runs one
+                above the rest.</li>
+            <li><strong>A thread starts at its creator's priority</strong> when its attributes name none,
+                and a process's first thread at the priority its spawn asked for, rather than at the
+                default and raised later: a child of a raised parent could starve before its first
+                instruction.</li>
+            <li><strong>The ceiling</strong>: <code>ThreadCreate</code> and <code>SchedSet</code> above it
+                fail with <code>EPERM</code>, as does <code>SchedSet</code> of another process's thread
+                unless the caller is root.</li>
+            <li><strong><code>_msg_info.priority</code></strong>: a server is told the priority its sender
+                runs at, or a pulse's own. On QSOE/L every message states it, and it is held to the
+                client's ceiling, so no client can claim more than it could set itself.</li>
+            <li><strong><code>QSOE_CHF_FIXED_PRIORITY</code></strong> makes a channel that lends its
+                servers nothing; libc's own waits &mdash; <code>poll()</code>, <code>pause()</code>, the
+                signal thread &mdash; use it, as their pulses are notifications rather than work.</li>
+            <li><strong>Taskman serves each request at its client's priority</strong>, or at its base of
+                16, whichever is higher.</li>
+            <li><strong><code>sysconf()</code> says so</strong>: <code>_POSIX_THREAD_PRIO_INHERIT</code> and
+                <code>_POSIX_THREAD_PRIO_PROTECT</code> are defined, applied in full on QSOE/N and within a
+                process on QSOE/L.</li>
+          </ul>
+          <h3>Skimmer</h3>
+          <ul class="tidy">
+            <li><strong>A message lends only while it is the server's work</strong>: from the rendezvous
+                until a reply, from whichever thread sends one, the sender leaving, or that thread's next
+                <code>MsgReceive</code>. A request parked to be answered later stops lending, as on QNX.
+                The send queue is taken highest priority first.</li>
+            <li><strong>A pulse lends</strong> until the receiver's next <code>MsgReceive</code>, never
+                more than its sender has. Pending pulses and waiting senders are taken highest priority
+                first.</li>
+            <li><strong>Mutexes</strong>: waiters are woken highest priority first; one ticket lock, the
+                innermost in the kernel, guards the walk along a chain. A mutex knows its owner by tid,
+                so a thread that ended holding one no longer made the next thread of its slot the owner;
+                the waiters stay parked until a <code>MutexRevive</code>, as on QNX.</li>
+            <li><strong><code>SchedSet</code> on a boosted server</strong> used to stop the kernel on an
+                assertion. It sets the own priority and keeps the loans.</li>
+            <li><strong><code>ThreadCreate</code></strong> honors the priority in the thread's attributes,
+                which it ignored.</li>
+          </ul>
+          <h3>QSOE/L</h3>
+          <ul class="tidy">
+            <li><strong>The lending is libc's own bookkeeping</strong>, under the table lock that guards
+                the park queue, which already records who waits for what. A thread's four claims &mdash;
+                its base, the mutexes it holds, a client it serves, a <code>PROTECT</code> ceiling &mdash;
+                are kept apart and re-applied as each is withdrawn.</li>
+            <li><strong>That lock runs at the process ceiling.</strong> In the first version of this code
+                a thread lowered itself out of it while holding the lock, was starved by the spinners,
+                and everything waiting on the lock waited too: 479&nbsp;ms of a 500&nbsp;ms measurement,
+                the inversion the code existed to prevent.</li>
+            <li><strong>A thread's maximum controlled priority is its process's ceiling</strong>, set again
+                whenever the credentials change. It used to be the priority the thread was made at, too
+                low for anyone to lend it more.</li>
+            <li><strong><code>ps</code> shows a thread's priority and its hart</strong>; every thread used
+                to read as priority 0. A priority lent on top, which libc applies straight to the kernel,
+                is not seen there.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="timers">
+            <summary>Timers and sleeping</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong><code>devt-plat</code></strong>: one driver per timer block, matched by what the
+                running system says it has, and started first by init on QSOE/L only. It proves the
+                hardware at start-up and stands down if no interrupt arrives. Nothing is armed more than
+                250&nbsp;ms ahead, so a missed interrupt costs lateness and not eternity.</li>
+            <li><strong>The seam</strong> computes an absolute deadline on <code>CLOCK_MONOTONIC</code> and
+                asks the server, so a sleeper is reply-blocked rather than spinning. In QEMU, ten seconds
+                of sleeping used to cost one full host core on top of idle, and now cost nothing.</li>
+            <li><strong>A sleeper finds a restarted server.</strong> A failed send drops the connection and
+                looks the server up again before spinning. After a restart in QEMU the new server
+                answered 693 sleeps, where it had answered none.</li>
+            <li><strong>The K3's soc-timer</strong>, everything read from the device tree. The block is
+                gated at reset, and a gated block reads zeroes without faulting, so it is made to prove it
+                answers. Register writes are verified, as the block sits across a clock domain. The gate
+                is named by the node's <code>clocks</code> property, not its timer id: the wrong one reads
+                back exactly as asked and enables a clock with no counter behind it.</li>
+            <li><strong>The Unmatched's PWM</strong>: comparator&nbsp;0 armed one-shot at the finest scale
+                the delay fits in; its clock, timed against the time CSR at start-up, measures
+                129.99&nbsp;MHz. QSOE/L now boots to a login there.</li>
+            <li><strong>The JH7110's timer</strong>: eight 32-bit down counters, channel&nbsp;0 serving
+                <code>/dev/timer</code>; 24000499&nbsp;Hz on the board. 200 sleeps of 2&nbsp;ms are
+                20&nbsp;&micro;s late at the median, one of them 3.1&nbsp;ms late.</li>
+            <li><strong><code>QSOE_SUBSYS_TIMER</code></strong>: <code>WAIT</code> carries an absolute
+                deadline; <code>STAT</code> reports the hardware and how many sleepers an interrupt did
+                not wake, so a timer that stops being delivered says so in a number rather than a hang;
+                <code>PROBE</code> is the latency test's surface.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="kernels">
+            <summary>Kernels</summary>
+            <div class="fold-body">
+          <h3>Skimmer</h3>
+          <ul class="tidy">
+            <li><strong>A page the kernel has just mapped is reachable from the next instruction.</strong>
+                The map paths used a plain fence, and the K3's cores keep a walk that found no page table
+                and use it until told otherwise: measured past a second and millions of retries. Each map
+                path now ends with <code>sfence.vma</code> on its hart. QEMU caches no translations and
+                never shows this.</li>
+            <li><strong>A tid is a number in its own process</strong>, as QNX numbers threads: the first
+                thread is 1, others the lowest free, at most 256 at once. A thread of another process
+                cannot be named. A new thread has its tid before any of its code runs.</li>
+            <li><strong><code>ThreadDetach</code> works</strong>; numbered and served by nothing, it used to
+                stop the machine.</li>
+            <li><strong>Teardown</strong>: the last thread out only leaves its page table, marks the
+                address space and sends <code>PROC_END</code>; taskman does its own work and then has the
+                kernel tear the process down. The last thread cannot be preempted on its way out holding
+                a sync bucket's lock.</li>
+            <li><strong>A switch</strong> reads the outgoing thread's address space before publishing it as
+                off its hart, and the incoming thread clears its predecessor's running flag only once that
+                one is saved.</li>
+            <li><strong>Notices</strong>: <code>DISCONNECT</code>, <code>UNBLOCK</code> and
+                <code>PROC_END</code> each travel in a node inside the object they are about, queued ahead
+                of every pulse. One process ending with 250 open <code>/dev/null</code>s used to overflow
+                the ring of 8, leaving taskman a record of a process that no longer existed.</li>
+            <li><strong>63 processes can live at once</strong>, up from 31.</li>
+            <li><strong>Memory</strong>: <code>MAP_PHYS</code> reaches devices only, and only for root;
+                stacks end in guard pages; <code>PROT_NONE</code> withholds access, where it used to be
+                read access; a map over a mapped page is refused, not a panic.</li>
+            <li><strong>A crash cannot loop</strong>: when the crash stub cannot run, the kernel ends the
+                process and tells taskman.</li>
+            <li><strong>A connection can carry an identity</strong>, delivered unforgeably in place of the
+                sender's: the mechanism a relay needs to act for the user it relays for. Nothing uses it
+                yet.</li>
+            <li><strong>A condvar wait</strong> could lose a signal from another hart; boot page-table
+                changes now reach every hart's TLB; <code>ThreadCreate</code>'s round-robin skips the K3's
+                auxiliary cores.</li>
+            <li>The kernel's copies of libc's ABI are gone: syscall numbers, structs, codes and flags come
+                from one header each.</li>
+          </ul>
+          <h3>QSOE/L</h3>
+          <ul class="tidy">
+            <li><strong>seL4 17.0.0</strong>, with patches 0001 to 0008 unchanged and 0009 gone;
+                <code>make prepare</code> refuses a clone of another release than the pin.</li>
+            <li><strong>The SBI capability</strong>, the RISC-V twin of Arm's SMC capability, in initial
+                slot 15; a badge narrows it to one call. A kernel without it, or firmware that refuses,
+                now ends in a logged <code>EIO</code>, and the machine keeps running. <code>k3sel4</code>
+                carries the same capability.</li>
+            <li><strong>A pulse wakes the thread that receives it.</strong> A pulse wakes only the thread
+                its channel's Notification is bound to, and that was the channel's creator, so a worker
+                already blocked in <code>MsgReceive</code> was never woken: 5 times in 5, once measured
+                that way. <code>MsgReceive</code> now moves the binding to the calling thread.</li>
+            <li><strong>Taskman says which harts the machine has.</strong> The system map carries them, by
+                the same two gates as QSOE/N. The K3 reads <code>harts 0xfffd usable, 0xff00
+                auxiliary</code>, and a thread nobody placed stays off the A100s.</li>
+            <li><strong>A runmask names a hart</strong>, translated through the loader's map; it used to be
+                read as a seL4 core index, off by one on the K3 from hart&nbsp;2 up.</li>
+            <li><strong>The system map says where the PLIC is</strong>: <code>sysinfo</code> said
+                <code>PLIC @0x0, 0 source(s)</code> on every PLIC board.</li>
+            <li><strong>Addresses</strong>: the service block at 0x7FE00000; a stack region with nothing
+                mapped beneath it, so an overflow faults; a GiB for anonymous <code>mmap</code>;
+                taskman's root CNode at 2<sup>16</sup> slots; 128 frames of anonymous memory per process;
+                a worker's stack ends in a guard page.</li>
+            <li><strong><code>MAP_PHYS</code> is root's alone</strong>: seL4 keeps RAM out of its reach, but
+                any process could map any device's registers.</li>
+            <li><strong>32 fixed-priority channels per process</strong>; a refused window names its
+                program; <code>ThreadDestroy</code> of a thread holding the table lock is
+                <code>EBUSY</code> rather than a hang.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="taskman">
+            <summary>Taskman and processes</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong>Taskman is never a client of another process</strong>, on either kernel. It used to
+                flush every filesystem and read <code>/etc/passwd</code>, <code>group</code> and
+                <code>shadow</code> itself, from inside its dispatch, so a server that did not answer held
+                every request in the system. <code>TM_REQ_SYNC</code> now answers which servers to flush
+                and libc sends to them; the credential files are read by the root process that asks for
+                the reload and handed over. On QSOE/N, spawn's image reads, which drop the lock, are
+                taskman's last sends.</li>
+            <li><strong>QSOE/N's dispatch pool is back</strong>, three threads; it seemed to hang the K3 at
+                boot, and the cause was a driver thread placed on an auxiliary core.</li>
+            <li><strong><code>dup</code> shares the open file description</strong> on QSOE/N, as POSIX says.
+                A copy used to be a second open with its own offset, so <code>cmd &gt;f 2&gt;&amp;1</code>
+                lost output.</li>
+            <li><strong>256 open-file contexts</strong> on QSOE/N, up from 32, and taskman hears when a
+                process ends holding its files: a few dozen kills used to exhaust them.</li>
+            <li><strong>A process's end always reaches taskman</strong>: <code>PROC_END</code> replaces
+                <code>PROC_FAULT</code>, the fault included, and a record still held as alive is closed
+                as killed and named on the console.</li>
+            <li><strong>A program says how much stack it needs</strong>: <code>ld -z stack-size=N</code>,
+                read from <code>PT_GNU_STACK</code>; nothing, or less, gets 64&nbsp;KiB, and more than
+                8&nbsp;MiB is refused with a line saying so.</li>
+            <li><strong>Two segments may share a page</strong>, mapped once with both segments' rights, on
+                both kernels. A segment that overlaps the one before it is refused.</li>
+            <li><strong>A program has the first GiB to itself</strong> (0x10000 to 0x40000000). On QSOE/N
+                the sysmap sat inside it, and the first 2&nbsp;MiB program ran its data over it.</li>
+            <li><strong>A failed claim fails the spawn</strong> with <code>ENFILE</code>, after taking back
+                the claims already made; the child used to start holding a descriptor its server knew
+                nothing about.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="perm">
+            <summary>Who may do what</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong>A raw disk is root's</strong>: the NVMe and virtio nodes are 0600, not 0644.</li>
+            <li><strong>The path space is root's</strong>: registering a name, or pointing one at another
+                server, is <code>EPERM</code> for anyone else.</li>
+            <li><strong>A copy of an open goes to the process that claimed it.</strong>
+                <code>_IO_DUP</code> cloned any connection's open for any caller who named a number.
+                Now a client sends <code>_IO_DUPPREP</code> on the connection it means to copy, which only
+                a holder can do, and the dup that follows is served only for that claim. It holds for
+                taskman, for resource managers, for the pipe manager, and for the fleet relay, where a
+                guessed number used to reach an open file on another machine.</li>
+            <li><strong>A signal needs the right to send it</strong>: root, or the same real or saved user.
+                <code>kill()</code> reports <code>EPERM</code> rather than rewriting every refusal as
+                <code>ESRCH</code>.</li>
+            <li><strong>A pipe is its maker's.</strong> Any process could bind itself to any pipe by a
+                sequential id.</li>
+            <li><strong>Memory grants</strong>: a region may be published to a client by its
+                <code>client_id</code>, or carry a token of 64 random bits, for a grant that belongs to a
+                role rather than a process.</li>
+            <li><strong>A driver's network ring goes to the client that attaches it.</strong> Measured
+                before the change: an unrelated process mapped 397&nbsp;KB of the live ring.</li>
+            <li><strong>The console's text plane goes to the program holding the screen</strong>, by token.
+                A grant anyone could map let every process read a session's screen, a password echoed on
+                it included, and write over it.</li>
+            <li><strong><code>fs-tmpfs</code> enforces its mode bits</strong>, write permission on the
+                directory, and the sticky rule on <code>/tmp</code>.</li>
+            <li><strong><code>/dev/sysact</code> is root's</strong> (0600), and a chord is acted on only from
+                a connection root opened.</li>
+            <li><strong>The console and serial lines</strong>: injecting input needs an open root made; the
+                foreground group and the window size belong to whoever holds the line.</li>
+            <li><strong>PCI configuration writes and MSI-X calls are root's</strong>; reading the bus is
+                unchanged. <strong>The log</strong> can be erased only by root. <strong>GPIO and
+                I2C</strong> honor the open: a pin change or a bus write needs one that asked to write.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="drivers">
+            <summary>Drivers and hardware</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong><code>devu-xhci</code> takes MSI on PCI</strong>, the way <code>devb-nvme</code> and
+                <code>deva-hda</code> do: an IMSIC interrupt on an AIA board, a pulse from
+                <code>pci-server</code> where the host bridge owns the MSI block (the Unmatched, the
+                VisionFive&nbsp;2). A wake that finds the event ring empty reads <code>USBSTS</code> and
+                drains once more. Polling is the last resort, and says so.</li>
+            <li><strong><code>/dev/usb</code> and <code>lsusb</code></strong>: one line per device, or the
+                hub tree with <code>-t</code>, and each device's interfaces with <code>-v</code>; what
+                claimed each device is the column that matters. The node is 0444, and deliberately not a
+                way to reach a device.</li>
+            <li><strong>USB MIDI 1.0</strong>: whole messages as plain bytes, every cable merged; a read
+                parks, and <code>poll()</code> works.</li>
+            <li><strong>CDC-ACM</strong>: one node per port, paired from the union functional descriptor
+                rather than by position, set to 115200 8N1 with DTR and RTS raised. A read is posted and
+                left queued, since a console says nothing for minutes and then a great deal.</li>
+            <li><strong>DirtyJTAG</strong>: <code>/dev/jtag0</code> carries the probe's command stream; the
+                driver knows no JTAG at all. One program holds it at a time. <code>xhci_bulk()</code> waits
+                against a completion slot per device, so loading a bitstream does not fight the hotplug
+                walk.</li>
+            <li><strong>A USB class driver gives its buffer back</strong>: on QSOE/L each one was a whole
+                2&nbsp;MiB frame, kept for the life of the process.</li>
+            <li><strong>An NVMe interrupt can arrive before its completion.</strong> On the K3's A100 cores,
+                4,249 of 48,000 wakes found the queue empty, and the device sends no second interrupt, so
+                the submitter blocked for good. A wake that finds nothing now reads the controller's status
+                register first: PCIe does not let that read pass the device's earlier writes.
+                <code>devb-nvme</code> also asks the system map for its interrupt thread's hart.</li>
+            <li><strong><code>poll()</code> works on the Unmatched's serial line</strong>: the console
+                login's terminal-size query read until a byte came, and <code>login:</code> never
+                appeared.</li>
+            <li><strong>Eight consoles on the screen</strong>: <code>devc-hficon</code> serves
+                <code>/dev/con1</code> to <code>con8</code>, Alt-F1 to Alt-F8 bring one to the front, and
+                sysinit starts a getty on every one. Each has its own input, foreground group and
+                full-screen claim. Shift-PgUp and Shift-PgDn look back three screens.</li>
+            <li><strong>The keyboard driver</strong> spells a modified function or navigation key the way an
+                xterm does, and qsh and the commander read such sequences to their end.</li>
+            <li><strong>Sound</strong>: checked by ear on the boards this cycle, as above.</li>
+            <li><strong><code>grouvr</code> and <code>grouvr-envoy</code></strong>: from a QSOE partition,
+                <code>grouvr</code> talks to the gRouvr hypervisor, and a request from another partition to
+                reboot or power off this one goes to <code>sysact</code>, which flushes the filesystems
+                first. On bare metal the envoy says so and exits.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="fs">
+            <summary>Filesystems and the network</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong><code>fs-qrv</code> and <code>fs-tmpfs</code> keep an unlinked file while it is
+                open</strong>, until the last close. The node used to be freed at once: on
+                <code>/tmp</code> a reader saw a file of 4294967296493 bytes, and on the disk
+                <code>{ rm a; echo second &gt; b; echo first; } &gt; a</code> left &ldquo;first&rdquo; in
+                <code>b</code>, for good. A volume halted with such a file open is not marked clean, so
+                the next boot's <code>fscheck</code> frees it.</li>
+            <li><strong>A rename over a name never leaves it missing</strong>: a power cut between the two
+                steps used to lose both.</li>
+            <li><strong><code>fscheck</code> reads each inode block once</strong>: 8,327 reads became 355 on
+                a 256&nbsp;MB volume, 3.5&nbsp;s became 0.19&nbsp;s on the K3. Boot runs
+                <code>fscheck -c -p</code>, which checks only when the volume says a check is due.</li>
+            <li><strong>Files on another station</strong>: <code>rm</code>, <code>mv</code>,
+                <code>chmod</code>, <code>chown</code>, <code>touch</code>, <code>truncate</code>,
+                <code>ln -s</code> and <code>readlink</code> work under <code>/net/&lt;station&gt;/</code>.
+                The QSP wire format gained <code>UNLINK</code>, <code>RENAME</code>,
+                <code>READLINK</code>, <code>SETATTR</code> and <code>SYMLINK</code>. A station that is not
+                answering says <code>EHOSTDOWN</code>; a rename across stations is <code>EXDEV</code>.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="libc">
+            <summary>The C library</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong>The umask is applied.</strong> Taskman kept it and nothing took it off a mode. Now
+                <code>open(O_CREAT)</code> does. <strong>That changes what programs get:</strong> under the
+                default 022 a new file is 0644, not 0666.</li>
+            <li><strong><code>sinf</code>, <code>cosf</code>, <code>expf</code>, <code>logf</code>,
+                <code>powf</code>, <code>sqrtf</code></strong>: musl 1.2.5's, each within one ulp of its
+                double counterpart, rounded; a program calling one used to fail to link.</li>
+            <li><strong><code>ttyname()</code> and <code>ttyname_r()</code></strong>, declared until now and
+                defined nowhere, on <strong><code>&lt;qsoe/devnum.h&gt;</code></strong>: a number for every
+                node QSOE serves, Linux's wherever Linux fixes one.</li>
+            <li><strong>malloc locks.</strong> It locked only once <code>libc.need_locks</code> was set, and
+                nothing here set it, though every process has a second thread from the start. Two threads
+                allocating at once corrupted the heap. It now always locks.</li>
+            <li><strong>malloc takes memory a chunk at a time</strong>: 2&nbsp;MiB on QSOE/L, 256&nbsp;KiB on
+                QSOE/N.</li>
+            <li><strong>Priorities</strong>: <code>sched_curpriority</code> in <code>struct
+                sched_param</code>; the mutex attributes' protocol and ceiling;
+                <code>qsoe_proc_prio_ceiling()</code>. A mutex's protocol is in the high half of
+                <code>sync_t.count</code>, zero meaning inherit, so a statically initialized mutex inherits
+                without anyone having said so.</li>
+            <li><strong>A spawn that asks for no priority</strong> starts the child at the spawning thread's
+                own, as POSIX and QNX have it.</li>
+            <li><strong><code>&lt;qsoe/addrspace.h&gt;</code></strong>; a static assertion checks that no two
+                regions overlap. The sysmap page moved to 0x7FE01000, so a program that reads it is
+                rebuilt with these headers.</li>
+            <li><strong><code>environ</code></strong>: a program using it saw an empty vector, as libc kept
+                the environment under an alias the loader does not redirect. <code>qjmcc</code> could find
+                neither its assembler nor its linker.</li>
+            <li><strong><code>sigaction()</code> on <code>SIGABRT</code></strong> ended the process with a
+                jump to address 0: a mask copied over a buffer sized for musl's raw syscall, 120 bytes over
+                the return address.</li>
+            <li><strong>Answers that say what they do</strong>: <code>mmap</code> of a file fails with
+                <code>ENOSYS</code> and says so once, where QSOE/L handed back zeroed memory and QSOE/N
+                refused without a word; a fault the kernel ends reads as the same signal as one the process
+                ends; a refused system call reads as <code>SIGSYS</code>.</li>
+            <li><strong><code>gettid()</code></strong> in <code>&lt;process.h&gt;</code>, as on QNX&nbsp;8;
+                <code>qsoe_conn_set_cred()</code>; <code>&lt;qsoe/usb.h&gt;</code>;
+                <code>&lt;qsoe/klog.h&gt;</code>; <code>&lt;qsoe/skimmer_sysno.h&gt;</code> as the one place
+                QSOE/N's call numbers are written, where four copies had already drifted into a stack
+                overwrite.</li>
+            <li><strong><code>qsoe_alloc_phys</code> says how to give the memory back</strong>:
+                <code>munmap</code>, and the header now says what each kernel does with it.</li>
+            <li>The new calls join <code>qsoe-abi0</code> at minor 1.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="shell">
+            <summary>Shell and utilities</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong>New:</strong> <code>printf</code>, <code>on</code> (<code>on -p &lt;priority&gt;
+                command</code>, for looking at a system something higher is starving),
+                <code>lsusb</code>, <code>runtests</code>.</li>
+            <li><strong><code>uptime</code></strong> prints the time, how long the system has been up and
+                how busy its harts have been since.</li>
+            <li><strong><code>ps -w N</code></strong> waits N seconds before its snapshot, so that started
+                high before a load it looks at a system too busy to start a new <code>ps</code>.</li>
+            <li><strong><code>ls -l</code></strong> shows the modification time, in POSIX's two forms.</li>
+            <li><strong>qsh</strong>: <code>!</code> history expansion, with word designators and modifiers;
+                <code>~user</code>; completion of a word with a <code>~</code> in it.</li>
+            <li><strong><code>more</code> and <code>less</code></strong> are links to <code>qview</code>.</li>
+            <li><strong><code>sloginfo</code></strong> opens with the kernel's boot, under the kernel's
+                name.</li>
+            <li><strong><code>getty</code></strong> no longer spins when its line refuses a read: a second
+                getty on a line that has one printed its banner forever. Its banner ends with the line it
+                serves.</li>
+            <li><strong><code>emu.sh</code> boots what is there.</strong> It builds nothing now; it used to
+                re-stage <code>/usr</code> on every start and quietly replace what the last run wrote.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="tests">
+            <summary>Tests</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong>One line per case</strong>, a failed step in capitals with its sentence under the
+                line, and a list of what failed after the results. <code>suite -v</code> prints one line
+                per check, as before.</li>
+            <li><strong>GAP, not FAIL</strong> (see Highlights).</li>
+            <li><strong>Priority inheritance, checked</strong>: a server at its client's priority; a mutex
+                owner at its waiter's, along a chain and against hogs, with a <code>PRIO_NONE</code> control
+                that must show the inversion; when a message's loan ends; a busy channel's servers raised;
+                pulses that lend; <code>PRIO_PROTECT</code>; a mutex left by an ended owner; the process
+                ceiling. What QSOE/L passes is required of it; what it cannot do stays in the
+                <code>[QSOE/N only]</code> tail, with the reason in each file's header.</li>
+            <li><strong><code>[mutex-loan]</code> measures the inversion it claims to.</strong> On QSOE/L
+                every hog had stopped before the span began, and the control passed for the wrong
+                reason. Hogs now start at their priority and say when they spin, and the span starts once
+                they all do. A gate keeps the high thread from holding a hart against them, which failed
+                the case on every other pass on the Unmatched; it then ran nineteen times in a row.</li>
+            <li><strong>New groups and cases</strong>: <code>[dev]</code> (no two devices share a number, a raw
+                disk refused to an ordinary user, the umask, <code>ttyname()</code>); <code>[msgprio]</code>;
+                <code>math</code>, over subnormals and arguments past 10<sup>9</sup>; <code>[dup]
+                shared</code> and <code>claim</code>; <code>[thread] tids</code>; <code>[smp]
+                pulse-worker</code>; <code>[crash] sigabrt</code>; <code>[mem] recycle</code>;
+                <code>[QSOE/N only] bad-syscall</code>; stack overflows; a hundred spawns killed while
+                holding open files.</li>
+            <li><strong>The suite runs as anyone</strong>, skipping what a user's ceiling forbids, and
+                Ctrl-C ends it.</li>
+            <li><strong>Flakes removed</strong>: spawn cases no longer race the child they end;
+                <code>[signals] kill</code> waits a time rather than a hundred yields;
+                <code>[smp]</code> cases take their harts from the system map.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="pkg">
+            <summary>Packages and the boot archive</summary>
+            <div class="fold-body">
+          <ul class="tidy">
+            <li><strong><code>qsoe-boot</code></strong>: <code>/qsoe-boot.pkg</code> at the archive's root
+                records every file with its digest and every link with its target. It describes the archive
+                that booted; <code>install</code>, <code>remove</code> and <code>upgrade</code> refuse it,
+                as it changes only with <code>qsoe-base</code>, at the next boot.</li>
+            <li><strong><code>qupkg owner &lt;path&gt;...</code></strong> follows every link on the way and
+                names each package that records the path or the file it leads to; a path nobody records
+                exits with status 1.</li>
+            <li><strong>Source packages</strong>: <code>qupkg source</code> checks a source archive as an
+                install checks a package &mdash; signature, size, digest &mdash; and unpacks it into
+                <code>/usr/src/</code>, running no script; <code>qupkg build-dep</code> installs what
+                building it needs.</li>
+            <li><strong>Files are 0644, executables 0755</strong>, whatever the umask. The store, the database
+                and a source tree used to be anyone's to rewrite.</li>
+            <li><strong>A commit cut off at its rename is finished, not lost</strong>: with
+                <code>active</code> missing and <code>active.new</code> naming a generation, the next
+                command completes it. The next install used to build from an empty set.</li>
+            <li><strong>The tests are a package</strong>, in the repository
+                <code>/etc/repositories</code> names; the image no longer carries them.</li>
+          </ul>
+            </div>
+          </details>
+
+          <details class="fold" id="bugs">
+            <summary>Bugs worth naming</summary>
+            <div class="fold-body">
+          <p class="lead">Found in this cycle, each with what it taught.</p>
+          <ul class="tidy">
+            <li><strong>A worst case of 96&nbsp;&micro;s with nothing in QSOE slow.</strong> The stall was
+                inside the kernel's own idea of how often to look up. A latency figure with a load beside
+                it finds what an idle one cannot: 11&nbsp;&micro;s idle said nothing about it.</li>
+            <li><strong>One more server stopped the boot.</strong> Starting the timer
+                server moved the NVMe interrupt thread from hart&nbsp;7 to hart&nbsp;8, the first A100,
+                where an MSI can outrun its completion. A hart count nobody published looked exactly like a
+                single-core machine.</li>
+            <li><strong>A timer that could not be told anything.</strong> A gate chosen by the timer id read
+                back exactly as asked, and the only thing that showed it was printing the register's value
+                instead of a verdict.</li>
+            <li><strong>&ldquo;crit_exit underflow&rdquo; after five hours of crash loops</strong>: a thread
+                published as off its hart before its registers were stored, so the store went into a new
+                thread's block, which later resumed inside another's exit.</li>
+            <li><strong>A shell capturing command output stopped every spawn after it.</strong> A
+                <code>realloc</code> that grew across 2&nbsp;MiB took its frame from taskman's master pool,
+                whose cap the process's exit could not reach, and the next spawn found its slot occupied.
+                Twenty lines of C and one run reproduce it.</li>
+            <li><strong>A flake of 1 in 20 that was a certainty.</strong> A pulse to a blocked worker was
+                never delivered; it only looked rare because a worker arriving later found it without a
+                wake.</li>
+            <li><strong>A test measuring nothing.</strong> Sixteen hogs had finished before the span began,
+                and the control passed. The same rule as <code>test_rtload</code>'s: prove the pressure was
+                there.</li>
+            <li><strong>A hole hidden by a frame.</strong> The audit of <code>/dev</code> looked at the
+                servers under <code>/dev</code>, and taskman is not one of them, so the larger half of the
+                dup hole sat outside it.</li>
+            <li><strong>A question asked wrongly.</strong> The first fix asked a dup &ldquo;did you open
+                this?&rdquo;, which POSIX answers no for every inherited descriptor, and shell redirections
+                began to fail. A claim on the connection is the right question.</li>
+          </ul>
+            </div>
+          </details>
+        </div>
+        <p style="margin-top:1.4rem; font-size:0.9rem;">
+           <a href="#" id="expand-all">Open every section</a> · the same ground is covered in the
+           per-component <code>CHANGELOG.md</code> files in the
+           <a href="https://gitlab.com/qsoe">source repositories</a>.</p>
+      </section>
+
+      <!-- ================= GAPS ================= -->
+      <section class="panel" id="gaps">
+        <h2>Known gaps</h2>
+        <p class="lead">Stated rather than implied away. These are the things 0.5 does not do, and the
+           things it cannot yet explain.</p>
+
+        <h3>Causes not yet known</h3>
+        <ul class="tidy">
+          <li><strong>Process creation is about 4&nbsp;ms slower while the timer server runs in its
+              measuring mode</strong>: 13.9 to 17.9&nbsp;ms, and the suite 12&nbsp;s longer, on the same
+              kernel, taskman and thread placement, with sleeps and interrupts unchanged. Cause unknown. So
+              QSOE/L's interrupt figures come from a system that is not quite the shipped one.</li>
+          <li><strong>A tail on QSOE/N.</strong> One run under a parallel compiler build on the K3 had about
+              one interrupt in a thousand at 230 to 310&nbsp;&micro;s. It did not come back in the runs
+              after it, and its cause is not known. A worst case is only as good as the longest run behind
+              it.</li>
+          <li><strong>About 20&nbsp;&micro;s without a preemption point remains</strong> on QSOE/L during
+              process creation, at 10 work units. It has not been found.</li>
+          <li><strong>One 2&nbsp;ms sleep in 200 was 3.1&nbsp;ms late</strong> on the VisionFive&nbsp;2 under
+              QSOE/L.</li>
+          <li><strong><code>devt-plat</code> started by hand on QSOE/N froze the Unmatched twice.</strong>
+              QSOE/N does not need it, and init does not start it there. The same experiment has not been
+              run on the K3.</li>
+          <li><strong>One record on QSOE/N outlived its process</strong> after a night of crash loops, with
+              no lost notice behind it. Taskman now closes any such record and names it, but why that one
+              happened is not known.</li>
+          <li><strong>Two log lines nobody has explained yet</strong>: <code>aux: read -41</code> on QSOE/N,
+              and a null capability #73 on QSOE/L.</li>
+        </ul>
+
+        <h3>Not measured</h3>
+        <ul class="tidy">
+          <li><strong>The K3 under QSOE/L.</strong> Its last figures are October's, on seL4 16.0.0
+              with 100 work units: 252&nbsp;&micro;s at worst under the full load and 9.4&nbsp;ms
+              under a spawn storm. They were not taken again on 17.0.0 with 10 work units. A spawn
+              storm on QSOE/L has no figure for the shipped kernel on any board: the 17.9&nbsp;&micro;s
+              on this page is under one process a second, not a storm.</li>
+        </ul>
+
+        <h3>Real time and priorities</h3>
+        <ul class="tidy">
+          <li><strong>The spread between the kernels is a trade, not a verdict</strong>: QSOE/L's periodic
+              task parks between releases and gives its hart back to the system, which costs its wake some
+              tens of microseconds.</li>
+          <li><strong>QSOE/L's inheritance stops short of QSOE/N's.</strong> A server waits for its next
+              message at its own priority, so it is raised only once it has run to take a higher client's
+              request. A busy server is not raised by a higher client or pulse waiting behind it. seL4 tells
+              a server nothing when its client leaves. Pulses come first in, first out. A mutex chain stops
+              at the process boundary.</li>
+          <li><strong>On QSOE/N a kernel copy cannot be preempted.</strong> A system call runs with
+              interrupts off, so a message's copy holds its hart for as long as the copy takes. On
+              the VisionFive&nbsp;2, <code>cyclictest</code> at priority 200 saw 18 to 20&nbsp;ms
+              beside a 4&nbsp;MB message, one stall each way; about 5&nbsp;ms beside a console line
+              from taskman, when it landed on the same hart; and about 2&nbsp;ms in rounds of starting
+              and killing a process. The same run beside a parallel compile, six jobs for 96 seconds,
+              stayed at 16&nbsp;&micro;s. So the 49&nbsp;&micro;s above is a spawn storm's figure, not a
+              bound on the system. Bounded copying and zeroing are the plan for 0.6.</li>
+          <li><strong>On QSOE/N, page zeroing and one large reply per spawn</strong> set what is left of
+              the spawn storm's worst case, near 50&nbsp;&micro;s.</li>
+          <li><strong>QSOE/L still spins in places</strong>: below 50&nbsp;&micro;s, and whenever no timer
+              can be reached, a sleep is a spin that yields only to its equals.</li>
+          <li><strong>No timed waits on either kernel</strong>: <code>pthread_cond_timedwait</code>,
+              <code>TimerTimeout</code> for a condvar, a bounded <code>InterruptWait</code>.</li>
+          <li><strong>A signal cannot interrupt a blocked call.</strong> On QSOE/L a thread holding libc's
+              table lock cannot be destroyed either: <code>ThreadDestroy</code> answers
+              <code>EBUSY</code>.</li>
+          <li><strong><code>pthread_mutex_getprioceiling</code> and <code>_setprioceiling</code></strong>
+              are stubs that announce themselves.</li>
+        </ul>
+
+        <h3>QSOE/L</h3>
+        <ul class="tidy">
+          <li><strong>A client REPLY-blocked on a server that exits</strong> is never released.</li>
+          <li><strong>A process's main thread cannot be joined.</strong></li>
+          <li><strong>Spawning a second process before init runs</strong> is not handled.</li>
+          <li><strong>With several threads receiving on one channel</strong>, a pulse wakes the latest to
+              come in, where QNX would wake the highest-priority waiter.</li>
+          <li><strong>CPU load is not counted</strong>, and <code>uptime</code> says so.</li>
+        </ul>
+
+        <h3>Everywhere else</h3>
+        <ul class="tidy">
+          <li><strong>Across the net, a station acts as itself.</strong> The far station performs a request
+              with its own credentials, which are root's; the ids the request carries are not consulted.
+              QSOE/N has the mechanism a relay needs, and nothing uses it yet.</li>
+          <li><strong><code>/dev/net/en0</code> is 0666</strong>: any user can send raw frames.</li>
+          <li><strong><code>fstat()</code> of a pipe end</strong> is <code>ENOSYS</code>, and of a closed
+              descriptor on QSOE/N <code>EINVAL</code> rather than <code>EBADF</code>.</li>
+          <li><strong><code>isatty()</code> tests <code>S_ISCHR</code> alone</strong>: it is true for
+              <code>/dev/null</code>, and sets no <code>ENOTTY</code>. Serial drivers report
+              <code>st_dev</code> 4.</li>
+          <li><strong><code>mmap</code> of a file</strong> fails with <code>ENOSYS</code>.</li>
+          <li><strong>Math</strong>: the rest of the float set, and the doubles <code>asin</code>,
+              <code>acos</code>, <code>sinh</code>, <code>cosh</code>, <code>tanh</code>,
+              <code>log10</code>, <code>hypot</code>, <code>cbrt</code>, <code>fmin</code>,
+              <code>fmax</code> and <code>fma</code>. Subnormals on the K3 and on U74 cores may hit a slow
+              path.</li>
+          <li><strong>A USB device unplugged from a root port is never released</strong>: the scan walks hub
+              ports only, so a class driver goes on offering a device that is not there. No class driver
+              gives back a transfer ring.</li>
+          <li><strong><code>qmk</code></strong> exits with status 2 on Ctrl-C rather than ending by the
+              signal.</li>
+        </ul>
+      </section>
+
+      <!-- ================= GET IT ================= -->
+      <section class="panel" id="get">
+        <h2>Getting it</h2>
+        <p>Pre-built images are published at
+           <a href="https://github.com/qsoe-dev/dl">github.com/qsoe-dev/dl</a>; the
+           <a href="index.html">front page</a> lists what each file is and how to run it under QEMU or
+           install it on a board. Under QEMU, name the variant &mdash; it selects the machine &mdash;
+           and boot through the distribution's edk2:</p>
+        <pre class="cmd"><span class="c"># unpack the images (virtio.img is QSOE/L's root under QEMU)</span>
+gunzip nvme.img.gz virtio.img.gz
+
+<span class="c"># QSOE/N; for QSOE/L say l, and pick the matching entry in mr-bml's menu</span>
+NVME_IMG=./nvme.img VIRTIO_IMG=./virtio.img ./run-nvme.sh n --uefi</pre>
+        <p>To build from source:</p>
+        <pre class="cmd">git clone https://gitlab.com/qsoe/os
+cd os
+make prepare   <span class="c"># fetch the 0.5 component set (see component.list)</span>
+make all       <span class="c"># build both variants: QSOE/N, then QSOE/L</span>
+make nvme      <span class="c"># the disk image, its system volume an installed qsoe-base</span>
+make dist      <span class="c"># optional: the QEMU disk images</span></pre>
+        <p>The manuals &mdash; <code>Design.pdf</code>, <code>UserGuide.pdf</code>,
+           <code>ProgrammingBook.pdf</code>, <code>AppPortingGuide.pdf</code>,
+           <code>Networking.pdf</code> and <code>LibcReference.pdf</code> &mdash; are published
+           alongside each release at <a href="https://github.com/qsoe-dev/doc">github.com/qsoe-dev/doc</a>.
+           Documentation is a release gate: no version ships before the manuals are brought up to the
+           tree.</p>
+        <p class="note">Next is <strong>0.6</strong> &mdash; self-hosting: <code>qjmcc</code> on the target
+           rebuilds QSOE from source on its own filesystem, and a build started on the board produces
+           binaries that boot the board. Each board's disk becomes two volumes as well: a system volume
+           that can always be recreated, and a data volume that holds what the machine has
+           accumulated.</p>
+        <a class="back-link" href="index.html">Back to QSOE Systems</a>
+      </section>
+
+    </main>
+
+
+    <footer>© <span id="year">2026</span> QSOE Systems</footer>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // a link into a collapsed section must open it, not silently do nothing
+      function openTarget() {
+        var id = (location.hash || '').replace('#', '');
+        if (!id) return;
+        var el = document.getElementById(id);
+        while (el) {
+          if (el.tagName === 'DETAILS') el.open = true;
+          el = el.parentElement;
+        }
+      }
+      window.addEventListener('hashchange', openTarget);
+      openTarget();
+
+      var all = document.getElementById('expand-all');
+      all.addEventListener('click', function (e) {
+        e.preventDefault();
+        var folds = document.querySelectorAll('.fold');
+        var anyClosed = Array.prototype.some.call(folds, function (f) { return !f.open; });
+        Array.prototype.forEach.call(folds, function (f) { f.open = anyClosed; });
+        all.textContent = anyClosed ? 'Close every section' : 'Open every section';
+      });
+    })();
+  </script>
+</body>
+</html>
