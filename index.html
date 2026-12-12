@@ -111,11 +111,11 @@
         <h2>QSOE</h2>
         <p class="lead">A QNX-inspired operating system with selectable kernels.</p>
 
-        <p class="news"><strong>News:</strong> QSOE&nbsp;0.5 is out — the real-time release: priority
-           inheritance, a hard-real-time task that holds its deadline while the machine is deliberately
-           abused, and the first measured worst-case latency figures; a real timer on every board,
-           and seL4&nbsp;17.0 under QSOE/L (November&nbsp;2026).
-           <a href="qsoe_0.5.html">What&#39;s new in&nbsp;0.5&nbsp;→</a></p>
+        <p class="news"><strong>News:</strong> QSOE&nbsp;0.6 is out — the self-hosting release: the
+           board builds the system that boots it; qsoefs, a journaling filesystem; an installer
+           that puts QSOE on a disk from one image, under QEMU and on every board; timeouts on every
+           blocking call, and QNX&#39;s connection model under QSOE/L (December&nbsp;2026).
+           <a href="qsoe_0.6.html">What&#39;s new in&nbsp;0.6&nbsp;→</a></p>
 
         <p>QSOE ships in two variants that share one userspace and one build system.
            <span class="mono">QSOE/N</span> runs on <strong>Skimmer</strong>, a microkernel written
@@ -150,78 +150,91 @@
             <summary>Downloads</summary>
             <div class="fold-body">
               <p>QSOE can be built from source or installed from pre-built binaries. Ready-made
-                 images for each release are published at
+                 files for each release are published at
                  <a href="https://github.com/qsoe-dev/dl">github.com/qsoe-dev/dl</a>
-                 (current release: <strong>0.5</strong>), with a <code>SHA512SUMS</code> file to check
-                 them by. The files are:</p>
+                 (current release: <strong>0.6</strong>), with a <code>SHA512SUMS</code> file in every
+                 directory to check them by. Since 0.6, QSOE installs itself, and two files are all it
+                 takes:</p>
               <ul class="tidy dl-list">
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/nvme.img.gz"><code>nvme.img.gz</code></a>
-                    — a ready-to-run, self-booting QEMU disk image (GPT): mr-bml in its EFI partition,
-                    both kernels and the boot archive beside it, and a system volume with the base system
-                    installed as a package. QEMU boots straight to the mr-bml menu, no
-                    <code>-kernel</code> needed. The fastest way to see QSOE run; see
-                    <strong>Running under QEMU</strong> below.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/virtio.img.gz"><code>virtio.img.gz</code></a>
-                    — a companion root disk used <em>only</em> when running <strong>QSOE/L</strong> under QEMU
-                    (stock seL4 predates the interrupt controller QEMU's NVMe needs, so it mounts its root from a
-                    virtio disk instead). Not needed for QSOE/N or for real hardware.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/run-nvme.sh"><code>run-nvme.sh</code></a>
-                    — the QEMU launcher for the two images.</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/modpkg.cpio"><code>modpkg.cpio</code></a>
-                    — the boot archive: taskman, <code>init</code>, the C library, the shell, drivers and
-                    utilities as a CPIO archive. One archive for every board and both variants: it carries
-                    both taskmen, and each kernel takes its own.</li>
-                <li><strong>The Skimmer microkernel</strong> — the kernel of <strong>QSOE/N</strong>,
-                    linked once per board, so take the one for yours:
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-sifive.bin"><code>skimmer-sifive.bin</code></a> (HiFive
-                    Unmatched), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-vf2.bin"><code>skimmer-vf2.bin</code></a>
-                    (StarFive VisionFive&nbsp;2), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-k3.elf"><code>skimmer-k3.elf</code></a>
-                    (SpacemiT K3; <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-k3.bin"><code>skimmer-k3.bin</code></a> is the same
-                    kernel as a flat image), or <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/skimmer-qemu.bin"><code>skimmer-qemu.bin</code></a>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/qsoe-0.6-installer.img.gz"><code>qsoe-0.6-installer.img.gz</code></a>
+                    — the installer: the HFI BIOS firmware, the mr-bml boot loader and an installation
+                    volume with every package and its sources, in one image. The same image installs under
+                    QEMU and, written to a USB stick, on the K3, the Unmatched and the
+                    VisionFive&nbsp;2; its menu finds out which machine it is on. See <strong>Running under
+                    QEMU</strong> and <strong>Installation</strong> below.</li>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/install_in_qemu.sh"><code>install_in_qemu.sh</code></a>
+                    — installs QSOE into QEMU from that image, onto a blank virtual disk, and leaves
+                    <code>run-qsoe.sh</code> behind to start the installed system.</li>
+              </ul>
+              <p>The rest, for those who want the parts:</p>
+              <ul class="tidy dl-list">
+                <li><strong><code>preinst/</code></strong> — ready-made QEMU disks, nothing to install:
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/preinst/nvme.img.gz"><code>nvme.img.gz</code></a>,
+                    a self-booting disk with mr-bml, both kernels and the base system;
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/preinst/virtio.img.gz"><code>virtio.img.gz</code></a>,
+                    the root disk QSOE/L mounts under QEMU (stock seL4 predates the interrupt controller
+                    QEMU's NVMe needs); their launcher
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/preinst/run-nvme.sh"><code>run-nvme.sh</code></a>;
+                    and <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/preinst/modpkg.cpio"><code>modpkg.cpio</code></a>,
+                    the boot archive &mdash; taskman, <code>init</code>, the C library, the shell, drivers
+                    and utilities &mdash; one for every board and both variants. The only way to QSOE/L
+                    under QEMU.</li>
+                <li><strong>The Skimmer microkernel</strong>, in <code>kernels/</code> — the kernel of
+                    <strong>QSOE/N</strong>, linked once per board:
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/skimmer-sifive.bin"><code>skimmer-sifive.bin</code></a> (HiFive
+                    Unmatched), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/skimmer-vf2.elf"><code>skimmer-vf2.elf</code></a>
+                    (StarFive VisionFive&nbsp;2), <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/skimmer-k3.elf"><code>skimmer-k3.elf</code></a>
+                    (SpacemiT K3), or <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/skimmer-qemu.bin"><code>skimmer-qemu.bin</code></a>
                     (QEMU <code>virt</code>). What the board decides is the load address; the platform
                     itself is read from the device tree at run time. So the QEMU and Unmatched images are
                     byte-for-byte identical, while the K3, whose DRAM starts at 4&nbsp;GiB, and the
                     VisionFive&nbsp;2, whose firmware still holds the low end of its RAM, are each linked
                     for their own address. Take one across those lines, in any direction, and the machine
                     loads a kernel and then does nothing recognizable.</li>
-                <li><strong>The seL4 kernel</strong> — the kernel of <strong>QSOE/L</strong>, booted by
-                    mr-bml's <code>multiboot3</code> command with <code>modpkg.cpio</code> as its module:
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-sifive.elf"><code>sel4-sifive.elf</code></a>,
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-vf2.elf"><code>sel4-vf2.elf</code></a>,
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-qemu.elf"><code>sel4-qemu.elf</code></a>, and
-                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/sel4-k3-15.elf"><code>sel4-k3-15.elf</code></a> for the K3 (k3sel4, on
-                    fifteen harts).</li>
-                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.5/bin/mrbml-efi-riscv64_1.0_riscv64.deb"><code>mrbml-efi-riscv64_1.0_riscv64.deb</code></a>
-                    — <strong>mr-bml</strong>&nbsp;1.0, QSOE's own bootloader (an EFI application for RISC-V),
-                    as a Debian package for the board itself. It loads either variant and drives the boot
-                    menu on real hardware. A package rather than a bare binary because the image has to
-                    know where its configuration lives, which differs per machine: <code>mrbml-install</code>
-                    assembles it on the board, for that board's volume.</li>
+                <li><strong>The seL4 kernel</strong>, in <code>kernels/</code> — the kernel of
+                    <strong>QSOE/L</strong>, booted by mr-bml's <code>multiboot3</code> command with
+                    <code>modpkg.cpio</code> as its module:
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/sel4-sifive.elf"><code>sel4-sifive.elf</code></a>,
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/sel4-vf2.elf"><code>sel4-vf2.elf</code></a>,
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/sel4-qemu.elf"><code>sel4-qemu.elf</code></a>, and
+                    <a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/kernels/sel4-k3.elf"><code>sel4-k3.elf</code></a> for the K3
+                    (k3sel4).</li>
+                <li><a href="https://github.com/qsoe-dev/dl/raw/main/releases/0.6/bin/deb/mrbml-efi-riscv64_1.1_riscv64.deb"><code>deb/mrbml-efi-riscv64_1.1_riscv64.deb</code></a>
+                    — <strong>mr-bml</strong>&nbsp;1.1, QSOE's own bootloader (an EFI application for RISC-V),
+                    as a Debian package for a board that runs Debian. The installer puts mr-bml on the
+                    disk itself; the package is for booting QSOE by hand from a board's Linux:
+                    <code>mrbml-install</code> assembles the loader on the board, for that board's
+                    volume.</li>
               </ul>
-              <p>In short: to <strong>run it in QEMU</strong>, grab <code>nvme.img.gz</code>
-                 (plus <code>virtio.img.gz</code> for QSOE/L) and <code>run-nvme.sh</code>, and see
-                 <strong>Running under QEMU</strong>. To put it on <strong>real hardware</strong>, you need
-                 the mr-bml package, <code>modpkg.cpio</code> and your board's kernels &mdash;
-                 <code>skimmer-&lt;board&gt;</code> for QSOE/N, <code>sel4-&lt;board&gt;.elf</code> for
-                 QSOE/L &mdash; and see <strong>Installation</strong>.</p>
             </div>
           </details>
           <details class="fold">
             <summary>Running under QEMU</summary>
             <div class="fold-body">
-              <p>The quickest way to see QSOE run — no hardware, no <code>-kernel</code> juggling. The
-                 <code>nvme.img</code> download is a self-booting UEFI disk: QEMU's firmware runs
-                 <code>mr-bml</code> from it, and mr-bml's menu starts either variant straight off the disk.</p>
+              <p>The quickest way to see QSOE run — no hardware, no <code>-kernel</code> juggling: install
+                 it into QEMU from the installer image, exactly as on a board.</p>
               <h4>You need</h4>
               <ul class="tidy">
-                <li><code>qemu-system-riscv64</code> — version <strong>11.0.1 or newer</strong> for QSOE/N
-                    (its NVMe needs the AIA interrupt controller).</li>
-                <li>edk2 RISC-V UEFI firmware — on Debian/Ubuntu, the <code>qemu-efi-riscv64</code> package.</li>
-                <li>The launcher <code>run-nvme.sh</code>, among the downloads (and in the
-                    <a href="https://gitlab.com/qsoe/os">os</a> repository) — it wraps the right QEMU
-                    machine, firmware and disks for each variant, so you don't have to.</li>
+                <li><code>qemu-system-riscv64</code> — version <strong>11.0.1 or newer</strong>, with its
+                    GTK display (older versions never deliver the NVMe disk's interrupts on this
+                    machine).</li>
+                <li>The two downloads: <code>qsoe-0.6-installer.img.gz</code> and
+                    <code>install_in_qemu.sh</code>. The image carries its own firmware.</li>
               </ul>
-              <h4>Run it</h4>
+              <h4>Install and run it</h4>
+              <pre class="cmd">gunzip qsoe-0.6-installer.img.gz
+
+<span class="c"># a window opens: choose Install, then Power off when it is done</span>
+bash install_in_qemu.sh qsoe-0.6-installer.img
+
+<span class="c"># start the installed system</span>
+bash run-qsoe.sh</pre>
+              <p>The installed system is QSOE/N. Log in as <code>root</code> (password
+                 <code>QSOE</code>) or <code>user</code> (password <code>skimmer</code>).</p>
+              <h4>QSOE/L, from the ready-made disks</h4>
+              <p>QEMU's machine gives seL4 no NVMe disk, so QSOE/L runs from the two disks in
+                 <code>preinst/</code> and their launcher, through the distribution's edk2 UEFI firmware
+                 (on Debian/Ubuntu, the <code>qemu-efi-riscv64</code> package):</p>
               <pre class="cmd"><span class="c"># unpack the image(s) — add virtio.img.gz only if you want QSOE/L</span>
 gunzip nvme.img.gz virtio.img.gz
 
@@ -232,48 +245,35 @@ NVME_IMG=./nvme.img VIRTIO_IMG=./virtio.img ./run-nvme.sh l --uefi</pre>
                  with an NVMe root, QSOE/L on the PLIC machine with the virtio root disk &mdash; so pick the
                  matching entry in mr-bml's menu. <code>--uefi</code> boots through the distribution's edk2.
                  The mr-bml menu and the system console both appear on your terminal, and the chosen variant
-                 boots to a <code>login:</code> prompt. Log in as <code>root</code> (password
-                 <code>QSOE</code>) or <code>user</code> (password <code>skimmer</code>).</p>
+                 boots to a <code>login:</code> prompt.</p>
             </div>
           </details>
           <details class="fold">
             <summary>Installation</summary>
             <div class="fold-body">
-              <p>Real hardware, real disk. QSOE 0.5 boots on the SiFive HiFive Unmatched (FU740), the
-                 StarFive VisionFive&nbsp;2 (JH7110) and the SpacemiT K3 Pico-ITX, both variants on each.
-                 This assumes a board already running Linux —
-                 you'll be placing files on its existing EFI and boot partitions, so familiarity with the
-                 board's firmware is expected.</p>
-              <p>The boot model is simple: <strong>mr-bml</strong> lives in the EFI System Partition; it reads
-                 its menu and the kernels from an <strong>ext2/3/4</strong> partition; the chosen variant then
-                 mounts its own root from a <strong>fs-qrv</strong> partition.</p>
+              <p>Real hardware, real disk. QSOE 0.6 runs on the SiFive HiFive Unmatched (FU740), the
+                 StarFive VisionFive&nbsp;2 (JH7110) and the SpacemiT K3 Pico-ITX, both variants on each,
+                 and installs itself from a USB stick. The firmware recommended for the boards is HFI BIOS
+                 1.5-rc1.</p>
               <h4>Steps</h4>
               <ol class="steps">
-                <li>On the board's Linux, <code>apt install ./mrbml-efi-riscv64_1.0_riscv64.deb</code>
-                    and run <code>mrbml-install</code>: it reads the label of the filesystem <code>/boot</code>
-                    is on, assembles an image that finds that volume by label, and places it in the ESP at
-                    <code>EFI/BOOT/BOOTRISCV64.EFI</code> (the UEFI removable-media path; a displaced loader is
-                    saved once as <code>.bak</code>). <code>mrbml-install(8)</code> has the explicit
-                    <code>--root-label</code> / <code>--prefix</code> forms.</li>
-                <li>On your boot/root filesystem, create <code>/boot/qsoe/</code> and copy the kernels there:
-                    <code>modpkg.cpio</code>, which both variants boot, and your board's
-                    <code>skimmer-&lt;board&gt;</code> kernel for QSOE/N and <code>sel4-&lt;board&gt;.elf</code>
-                    for QSOE/L.</li>
-                <li>Create <code>/boot/mr-bml/mr-bml.cfg</code> with one entry per variant — for example:</li>
+                <li>Write the installer image to a USB stick: <code>gunzip</code> it, then
+                    <code>dd</code> it onto the whole stick.</li>
+                <li>Boot the stick from the firmware's boot menu, and choose the installer for either
+                    kernel; the menu finds out which board it is on.</li>
+                <li>Follow the screens. <code>sysinstall</code> says what it will do to the disk, or why
+                    it will not, before it does anything. A blank disk gets a GPT, an EFI System
+                    Partition, a system volume and a data volume; a disk shared with another system gets
+                    QSOE in its largest free extent, and nothing already there is changed. It installs
+                    from the stick's own signed repository and puts <code>mr-bml</code> on the EFI System
+                    Partition, with QSOE's entries in a menu file of their own.</li>
+                <li>Remove the stick and boot the disk. Log in as <code>root</code> (password
+                    <code>QSOE</code>) or <code>user</code> (password <code>skimmer</code>).</li>
               </ol>
-              <pre class="cmd"><span class="c"># /boot/mr-bml/mr-bml.cfg  — adjust the mainfs= partition to your disk</span>
-menuentry 'QSOE/N (Skimmer)' {
-    kernel /boot/qsoe/skimmer-sifive.bin mainfs=/dev/nvme0n1p8
-    modpkg /boot/qsoe/modpkg.cpio
-}
-menuentry 'QSOE/L (seL4)' {
-    multiboot3 /boot/qsoe/sel4-sifive.elf mainfs=/dev/nvme0n1p8
-    module3    /boot/qsoe/modpkg.cpio modpkg
-}</pre>
-              <p>The <code>mainfs=</code> device names the partition holding the QSOE root filesystem (fs-qrv) —
-                 set it to whichever partition you've devoted to QSOE on your board. On real hardware there is
-                 no QEMU virtio split: <em>both</em> variants drive the NVMe disk directly. Chapter&nbsp;2 of the
-                 User Guide covers each board.</p>
+              <p>The data volume, mounted at <code>/data</code>, holds configuration, homes and
+                 <code>/var</code>; a reinstall erases the system volume and keeps the data volume
+                 exactly as it was. Chapter&nbsp;2 of the User Guide covers the installer, its screens
+                 and each board.</p>
             </div>
           </details>
           <details class="fold">
@@ -290,8 +290,8 @@ menuentry 'QSOE/L (seL4)' {
 cd os
 make prepare   <span class="c"># fetch the components for this tag (see component.list)</span>
 make           <span class="c"># build both variants: QSOE/N, then QSOE/L</span>
-make nvme      <span class="c"># the disk image, its system volume an installed qsoe-base</span>
-make dist      <span class="c"># optional: the QEMU disk images (nvme.img.gz, virtio.img.gz)</span></pre>
+make installer <span class="c"># optional: the installer image</span>
+make dist      <span class="c"># optional: the ready-made QEMU disks (nvme.img.gz, virtio.img.gz)</span></pre>
               <p>QSOE/L additionally shallow-clones the seL4 kernel during <code>make prepare</code>. The build
                  produces exactly the files on the Downloads list. The whole tree is Apache-2.0; the source
                  lives under <a href="https://gitlab.com/qsoe">gitlab.com/qsoe</a>.</p>
@@ -329,7 +329,7 @@ make dist      <span class="c"># optional: the QEMU disk images (nvme.img.gz, vi
             <summary>Roadmap</summary>
             <div class="fold-body">
               <p>It is often said that the Linux kernel has no roadmap. QSOE does — the releases
-                 that carry it from today's <strong>0.5</strong> to <strong>1.0</strong> are mapped
+                 that carry it from today's <strong>0.6</strong> to <strong>1.0</strong> are mapped
                  out, feature by feature. A working plan, not a contract: milestones shift as the
                  work reveals what is really next, and they have.</p>
               <p>1.0 is a capability rather than a compatibility claim: <em>a RISC-V real-time
@@ -363,15 +363,18 @@ make dist      <span class="c"># optional: the QEMU disk images (nvme.img.gz, vi
                     a package, the <code>qupkg</code> package manager, and a C compiler that runs on
                     QSOE. <em>(released October 2026 —
                     <a href="qsoe_0.4.html">release notes</a>)</em></li>
-                <li class="now"><code>0.5</code> — <strong>The real-time package.</strong> Priorities,
+                <li><code>0.5</code> — <strong>The real-time package.</strong> Priorities,
                     interrupt service threads, priority inheritance and bounded paths end to end: up to
                     N hard-real-time tasks on an N-CPU system, with every step between an interrupt and
                     the thread that services it accounted for. A task holds its deadline while the rest
                     of the system is deliberately abused, and the first worst-case latency figures are
-                    measured. <em>(current —
+                    measured. <em>(released November 2026 —
                     <a href="qsoe_0.5.html">release notes</a>)</em></li>
-                <li><code>0.6</code> — <strong>Self-hosting.</strong> The compiler runs on the target,
-                    against the writable filesystem, and rebuilds QSOE from source on the board.</li>
+                <li class="now"><code>0.6</code> — <strong>Self-hosting.</strong> The compiler runs on the
+                    target, against the writable filesystem, and rebuilds QSOE from source on the board.
+                    With it: qsoefs, a journaling filesystem, and an installer that puts QSOE on a disk
+                    from a USB stick. <em>(current —
+                    <a href="qsoe_0.6.html">release notes</a>)</em></li>
                 <li><code>0.7</code> — <strong>Hardening, and the first long run.</strong> Leak hunts,
                     lifetime and teardown, error paths nobody has taken — everything the soak will
                     break, broken deliberately first. Then 24 hours of continuous audio under
