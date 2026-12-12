@@ -145,6 +145,16 @@
     .fold-body p.lead { color: var(--ink); }
     .fold-body ul.tidy { margin: 0.4rem 0 1rem; }
     .fold-body h3:first-of-type { margin-top: 0.6rem; }
+    .hlfolds { margin-top: 0.4rem; }
+    .hlfold > summary {
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: normal;
+      text-transform: none;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 0.6rem 0;
+    }
     @media (prefers-reduced-motion: reduce) {
       .fold > summary::before { transition: none; }
     }
@@ -272,164 +282,146 @@
       <!-- ================= HIGHLIGHTS ================= -->
       <section class="panel" id="highlights">
         <h2>Highlights</h2>
-        <p class="lead">Fifteen things that make 0.6 a different system to depend on than 0.5.</p>
+        <p class="lead">Fourteen things that make 0.6 a different system to depend on than 0.5.</p>
 
-        <p class="hl"><b>The board builds the board.</b> On the K3, QSOE/N builds its kernel and its
+        <p class="hl"><b>The board builds the board.</b> On the K3, QSOE/N builds its own kernel and
            boot archive with the toolchain installed from packages &mdash; <code>qjmcc</code>,
-           <code>rvasm</code>, the SVR4 link editor and <code>qmk</code> &mdash; and boots what it built.
-           The kernel-call stubs became C preprocessor macros that <code>rvasm</code> accepts, and the
-           <code>libc.so</code> rebuilt from them is byte-identical. A program's argument strings get
-           stack on top of what it asked for, because the native link of <code>libc.so</code> passes
-           776 objects. The boot archive is written by <code>mknewc</code>, which produces on Linux
-           exactly the bytes GNU <code>cpio</code> did. A tree with no git &mdash; a source package
-           unpacked under <code>/usr/src</code> &mdash; knows its version from a
-           <code>.source-version</code> stamp. And <code>qupkg source qsoe-system-sources</code> gives
-           the board the whole system to build.</p>
+           <code>rvasm</code>, the SVR4 link editor and <code>qmk</code> &mdash; and boots what it
+           built. <code>qupkg source qsoe-system-sources</code> gives any board the whole system to
+           build.</p>
 
-        <p class="hl"><b>qsoefs, a filesystem that is never left inconsistent.</b> A write-ahead journal
-           of whole metadata blocks commits every second, on <code>fsync()</code> and synchronous
-           writes, and at shutdown, with two device flushes per commit; a crash needs no check, because
-           the next mount replays the journal, and file data reaches the disk before the commit that
-           makes it reachable. A separate thread writes the commits, so no request waits for the journal
-           unless it asked to. Allocation groups of 128&nbsp;MiB keep mounting and allocating bounded
-           however large and full the volume is. All metadata carries a CRC32C seeded from the volume's
-           UUID, so a stale block another volume left on the same sectors fails its check. Large
-           removes are freed in the background from an on-disk orphan list a crash cannot lose.
-           Directories are hashed, short symbolic links live in the inode, times are in nanoseconds,
-           and <code>posix_fallocate()</code> preallocates. It is the default for every new volume;
-           <code>qrvfs</code> volumes still mount beside it.</p>
+        <p class="hl"><b>qsoefs, a filesystem that is never left inconsistent.</b> A crash needs no
+           check: the next mount replays a write-ahead journal, and file data reaches the disk before
+           the metadata that makes it reachable. It is the default for every new volume; volumes in
+           <code>qrvfs</code>, the filesystem of earlier releases, still mount and work, the
+           installation stick's own among them.</p>
 
-        <p class="hl"><b>An installer.</b> Booted from a USB stick, every console runs
-           <code>sysinstall</code> with no login. Its screens say what it will do to the disk, or why
-           it will not, then show <code>qupkg</code>'s progress in a box Ctrl-C cannot close. A blank
-           disk gets a GPT, an EFI System Partition with a fresh FAT32 volume, a system volume and a data
-           volume; a disk shared with another system gets QSOE in its largest free extent, through
-           <code>gptadd</code>, which only ever adds. A disk with an MBR is left alone, and the disk the
-           stick is on is never a target. It installs from the stick's own signed repository, and puts
-           <code>mr-bml</code> on the EFI System Partition, with QSOE's entries in a file of their own so
-           the machine's own menu stays as it was. The same image installs under QEMU.</p>
+        <p class="hl"><b>An installer, and a data volume it keeps.</b> Boot a USB stick, and
+           <code>sysinstall</code> partitions a blank disk or adds QSOE beside another system, installs
+           from the stick's own signed repository and puts <code>mr-bml</code> on the EFI System
+           Partition. Configuration, homes, <code>/usr/local</code> and <code>/var</code> live on a
+           data volume of their own, so a reinstall makes the system volume anew and leaves the data
+           exactly as it was. The same image installs under QEMU.</p>
 
-        <p class="hl"><b>A system volume and a data volume.</b> Configuration, homes,
-           <code>/usr/local</code> and <code>/var</code> live on a volume of their own, labeled
-           <code>qsoe-data</code> and mounted at <code>/data</code>; <code>/etc</code>,
-           <code>/home</code> and the rest are links to it. The base system ships the defaults, and at
-           every boot <code>mkdata</code> gives the data volume whatever it lacks and touches nothing it
-           has. So the system volume can always be made again: a reinstall erases it, and keeps the data
-           volume exactly as it was.</p>
+        <p class="hl"><b>Reserved harts: 628&nbsp;&micro;s became 16.</b>
+           <code>--reserved-harts=7</code> keeps a hart for the threads that name it. On the K3 under
+           QSOE/N, with <code>make -j7</code> running, <code>cyclictest</code>'s worst case was
+           628&nbsp;&micro;s on a shared hart and 16&nbsp;&micro;s on the reserved one. And
+           <code>SCHED_FIFO</code> is FIFO now: before, every QSOE/N thread took round-robin turns of
+           1&nbsp;ms.</p>
 
-        <p class="hl"><b>Every blocking call can take a timeout, on both kernels.</b> On QSOE/N,
-           <code>TimerTimeout</code> now bounds a send, a reply, a receive, a mutex, a condition
-           variable, a semaphore, a join and an interrupt wait, and the call returns
-           <code>ETIMEDOUT</code>, the QNX way; a timed-out condvar wait still takes its mutex back.
-           <code>pthread_cond_timedwait</code>, <code>pthread_mutex_timedlock</code> and
-           <code>pthread_timedjoin_np</code> stand on it, and a condition variable keeps the clock it
-           was made with. seL4 has no timed wait, so on QSOE/L the C library keeps the deadlines: the
-           first timed call starts a thread that sleeps until the earliest one, takes an expired waiter
-           off its queue, or suspends a thread in IPC and resumes it past its system call &mdash;
-           recognized by its program counter inside one armed window of the seam. An untimed call
-           pays one load.</p>
+        <p class="hl"><b>A lock handed over in the middle of a long seL4 operation.</b> seL4 zeroing
+           memory under its kernel lock stalled the K3 for 176&nbsp;ms and the Unmatched for up to 49.
+           Patch 0015 lets such an operation save its progress and hand the lock to a core that is
+           waiting for it: <code>cyclictest</code> under a full native build on the Unmatched went
+           from 25&ndash;39&nbsp;ms at worst to 128&nbsp;&micro;s. The K3's seL4, k3sel4 0.6, carries
+           the same change.</p>
 
-        <p class="hl"><b>A mutex in user space, as on QNX.</b> On QSOE/N, locking and unlocking are
-           one compare-and-swap on the mutex's owner word, and the kernel is entered only when someone
-           has to wait. An uncontended lock and unlock cost 114&nbsp;ns on the K3, against 614 when
-           each was a system call. The kernel keeps an object only for a contended mutex, a priority
-           ceiling, a condvar with waiters or a semaphore, in a pool of 4096. Before, an idle K3 with one
-           login used 145 of 256, and a second login made suite cases fail; the suite now holds 5000
-           mutexes at once.</p>
+        <p class="hl">Nine more &mdash; open the ones you want:</p>
 
-        <p class="hl"><b>Nothing left to run out of in a rendezvous.</b> Each QSOE/N channel kept a
-           table of 63 waiting senders. Under <code>make -j8</code> on eight harts taskman's filled,
-           and compiles failed with <code>EAGAIN</code>. An rcvid now names the sending thread, as QNX
-           names the client, so there is nothing to allocate; a generation per thread slot keeps a stale
-           rcvid from reaching the next thread in it. Any thread of a server can answer any rcvid its
-           process holds. The table of address spaces grew from 64 to 256, so 255 processes can run.</p>
+        <div class="folds hlfolds">
+          <details class="fold hlfold">
+            <summary>Every blocking call can take a timeout, on both kernels.</summary>
+            <div class="fold-body">
+              <p>On QSOE/N, <code>TimerTimeout</code> bounds a send, a reply, a receive, a mutex, a
+                 condition variable, a semaphore, a join and an interrupt wait, and the call returns
+                 <code>ETIMEDOUT</code>, the QNX way. <code>pthread_cond_timedwait</code>,
+                 <code>pthread_mutex_timedlock</code> and <code>pthread_timedjoin_np</code> stand on it.
+                 seL4 has no timed wait, so on QSOE/L the C library keeps the deadlines in a thread of
+                 its own. An untimed call pays one load.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>A connection is a process, as on QNX.</b> On QSOE/L a server's connection id,
-           the scoid, now names one client process on one channel, however many descriptors it holds
-           there. Scoids are numbered per server, lowest free first, and come back into use once a
-           connection has ended; a server keys an open by the scoid and the client's descriptor
-           number, as a QNX resource manager does. Before, a descriptor inherited across a spawn kept
-           the id of the copy it came from, so a child that inherited the terminal from root and then
-           became an ordinary user was reported as its root parent, to <code>ConnectClientInfo</code>
-           and to the terminal's check of who may change the foreground group. Now taskman binds each
-           inherited descriptor to the child's own connection before the child runs. A server that
-           creates its channel with <code>QSOE_CHF_DISCONNECT</code> is told once when a connection
-           ends and acknowledges it, and the number is not given to anyone else until it has. 1000
-           children, half of them ending without closing, all came to the server as scoid&nbsp;1. On
-           the K3 a spawn costs what it did, 6.9&nbsp;ms; each descriptor it inherits from another
-           server costs some 14&nbsp;&micro;s more. QSOE/N takes the same model in 0.6.1.</p>
+          <details class="fold hlfold">
+            <summary>A mutex in user space, as on QNX.</summary>
+            <div class="fold-body">
+              <p>On QSOE/N an uncontended lock and unlock are one compare-and-swap each and never
+                 enter the kernel: 114&nbsp;ns on the K3, against 614 when each was a system call.
+                 The kernel keeps an object only while someone waits, in a pool of 4096; the suite
+                 now holds 5000 mutexes at once.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>Reserved harts: 628&nbsp;&micro;s became 16.</b> A thread is placed on a hart
-           when it is created and stays there, so placement is decided once, by runmask, on both
-           kernels. <code>--reserved-harts=7</code> on the boot command line keeps a hart for the
-           threads that name it, and only root may name only reserved harts. On the K3 under QSOE/N,
-           with <code>make -j7</code> running, <code>cyclictest</code> on a shared hart had a worst case
-           of 628&nbsp;&micro;s and one outlier of 11.6&nbsp;ms; started with <code>on -C 7</code> on
-           a reserved hart 7, the worst case was 16&nbsp;&micro;s and the average 3. And
-           <code>SCHED_FIFO</code> is FIFO now: until this release every QSOE/N thread took round-robin
-           turns of 1&nbsp;ms, whatever it asked for.</p>
+          <details class="fold hlfold">
+            <summary>Nothing left to run out of in a rendezvous.</summary>
+            <div class="fold-body">
+              <p>Under <code>make -j8</code> taskman's channel filled its table of 63 waiting senders,
+                 and compiles failed with <code>EAGAIN</code>. On QSOE/N an rcvid now names the sending
+                 thread, as QNX names the client, so there is nothing to allocate. The table of
+                 address spaces grew from 64 to 256, so 255 processes can run.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>A lock handed over in the middle of a long seL4 operation.</b> Under load the
-           K3 stalled for 176&nbsp;ms and the Unmatched for 25 to 49. seL4 was zeroing memory inside one
-           operation, under its kernel lock &mdash; the first retype into a recycled 8&nbsp;MiB
-           per-process block, or the first carve from a boot untyped &mdash; and its preemption points
-           looked only for an interrupt on their own core. Patch 0015 adds one more reason to the check
-           they already make every ten work units: another core is waiting for the lock. The operation
-           saves its progress and the waiter goes first. <code>cyclictest</code> pinned at priority 200
-           under a full native build on the Unmatched: 25 to 39&nbsp;ms at worst before,
-           128&nbsp;&micro;s after. The K3's seL4, k3sel4 0.6, carries the same change.</p>
+          <details class="fold hlfold">
+            <summary>A connection is a process, as on QNX.</summary>
+            <div class="fold-body">
+              <p>On QSOE/L a scoid now names one client process on one channel. Scoids are numbered
+                 per server and reused once the server has acknowledged that the connection ended,
+                 and a server keys an open by the scoid and the client's descriptor, as a QNX resource
+                 manager does. A child that inherited a descriptor is reported as itself, no longer as
+                 its parent. A spawn on the K3 still costs 6.9&nbsp;ms. QSOE/N takes the same model
+                 in 0.6.1.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>Who may do what, a second time.</b> Any process could publish kernel memory or
-           a library's code to a peer, read-write, on QSOE/N; keep a page mapped after its owner gave
-           it back, on both kernels; forge the kernel's notice that a process had ended, so taskman
-           tore down a living one; take another server's requests by receiving on its channel; or
-           attach to any interrupt nobody held. On QSOE/L, any process could end any other, init
-           included, and have taskman copy another client's memory. A descriptor root opened kept
-           root's rights through <code>su</code> and inheritance. And an account locked with
-           <code>*</code>, or one with an empty password field, took any password. Each is closed: pages
-           are counted while anyone maps them, system pulse codes to taskman are taskman's,
-           a channel is private until a name is registered on it, attaching an interrupt is root's,
-           and <code>crypt()</code>, which answers <code>"*"</code> on failure, is gone from the
-           library. An unmapped page is also gone from every hart's TLB before <code>munmap</code>
-           returns: on the K3 a thread had kept writing for 40&nbsp;ms into a page already back in the
-           pool.</p>
+          <details class="fold hlfold">
+            <summary>Who may do what, a second time.</summary>
+            <div class="fold-body">
+              <p>No process can any longer publish kernel memory to a peer, keep a page mapped after
+                 its owner gave it back, forge taskman's notice that a process ended, receive on
+                 another server's channel, or take an interrupt nobody held; on QSOE/L, none can end
+                 any other or have taskman copy another client's memory. A descriptor root opened no
+                 longer keeps root's rights through <code>su</code>, locked and empty-password
+                 accounts take no password, and <code>munmap</code> returns only when every hart's TLB
+                 has let the page go.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>Mistakes are errors, not panics.</b> On QSOE/N a bad user pointer in a copy
-           is <code>EFAULT</code>; running out of memory is <code>ENOMEM</code>, with page tables counted
-           at last, so six programs allocating until refused no longer take a 1&nbsp;GiB machine down;
-           destroying a channel with threads blocked on it unblocks them with <code>ESRCH</code>, as on
-           QNX; and 200 threads woken by one broadcast no longer overflow a ring of cross-hart
-           requests. On both kernels <code>SIGKILL</code> is carried out by taskman from outside, so no
-           handler, mask or missing thread survives <code>kill -9</code>, and every process is born
-           with its signal thread, so a signal sent the moment <code>posix_spawn</code> returns is not
-           lost.</p>
+          <details class="fold hlfold">
+            <summary>Mistakes are errors, not panics.</summary>
+            <div class="fold-body">
+              <p>On QSOE/N a bad user pointer is <code>EFAULT</code>, running out of memory is
+                 <code>ENOMEM</code>, and destroying a channel with threads blocked on it unblocks them
+                 with <code>ESRCH</code>, as on QNX. On both kernels taskman carries out
+                 <code>SIGKILL</code> from outside, so nothing survives <code>kill -9</code>, and a
+                 signal sent the moment <code>posix_spawn</code> returns is not lost.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>QNX's reply convention, end to end.</b> A server refuses with
-           <code>MsgError</code>, and the client's <code>MsgSend</code> returns <code>-1</code> with
-           <code>errno</code>. Reads, writes, <code>readdir</code>, <code>readlink</code> and device
-           controls carry their count as the reply's status, with the data from byte 0; a stat reply
-           is the record itself. Every step has a suite case that fails on the old library. On QSOE/L
-           a reply now says whether it came from a server or from seL4, so a send to a destroyed
-           channel is <code>EBADF</code> rather than the number 2 read as a status.</p>
+          <details class="fold hlfold">
+            <summary>QNX's reply convention, end to end.</summary>
+            <div class="fold-body">
+              <p>A server refuses with <code>MsgError</code>, and the client's <code>MsgSend</code>
+                 returns <code>-1</code> with <code>errno</code>; reads, writes, <code>readdir</code>,
+                 <code>readlink</code> and device controls carry their count as the reply's status.
+                 On QSOE/L a send to a destroyed channel is <code>EBADF</code>, no longer a status
+                 of 2.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>USB disks, FAT and mounting by hand.</b> <code>devu-xhci</code> drives USB
-           mass storage and publishes <code>/dev/umassN</code> with a node per partition; a disk appears
-           when plugged in, and a read in progress when it is pulled fails at once. It recovers
-           endpoints after stalls and errors, and reaches SuperSpeed devices behind USB&nbsp;3 hubs:
-           every device behind a Dell dock on the K3 enumerates. <code>fs-fat</code> reads and writes
-           FAT12, 16 and 32 with long names, for the EFI System Partition and for sticks.
-           <code>mount -t TYPE</code> starts a filesystem server and waits until it serves, and
-           <code>umount</code> stops it with everything written, so a stick may be taken out.</p>
+          <details class="fold hlfold">
+            <summary>USB disks, FAT and mounting by hand.</summary>
+            <div class="fold-body">
+              <p><code>devu-xhci</code> drives USB mass storage as <code>/dev/umassN</code>, with a
+                 node per partition, from the moment a disk is plugged in; every device behind a Dell
+                 dock on the K3 enumerates. <code>fs-fat</code> reads and writes FAT12, 16 and 32 with
+                 long names. <code>mount -t TYPE</code> starts a filesystem server, and
+                 <code>umount</code> stops it with everything written.</p>
+            </div>
+          </details>
 
-        <p class="hl"><b>One C library, much more of it.</b> <code>libc.so</code> and
-           <code>crt0.o</code> are built once, with no kernel's headers, and both kernels load the same
-           files; each kernel builds only its <code>libqsoe.so</code>. Some 340 functions the headers
-           promised and the library lacked now exist, almost all from musl 1.2.5: real-time POSIX, exit
-           handlers, the rest of <code>&lt;math.h&gt;</code> and <code>&lt;fenv.h&gt;</code>, and
-           much of stdio and stdlib. <code>pollrecv()</code> is a <code>poll()</code> that also waits
-           on the caller's own channel, for a server that also watches descriptors. And
-           <code>malloc</code> no longer zeroes pages the kernel already zeroed: the preprocessor had
-           spent 25 of 27 seconds of a large file doing it.</p>
+          <details class="fold hlfold">
+            <summary>One C library, much more of it.</summary>
+            <div class="fold-body">
+              <p>Both kernels load the same <code>libc.so</code> and <code>crt0.o</code>; each builds
+                 only its <code>libqsoe.so</code>. Some 340 functions the headers promised now exist,
+                 almost all from musl 1.2.5. <code>pollrecv()</code> is a <code>poll()</code> that also
+                 waits on the caller's own channel. And <code>malloc</code> no longer zeroes pages the
+                 kernel already zeroed, which had cost the preprocessor 25 of 27 seconds on a large
+                 file.</p>
+            </div>
+          </details>
+        </div>
       </section>
 
       <!-- ================= THE FULL CHANGE LIST ================= -->
@@ -491,8 +483,17 @@
           <h3>qsoefs</h3>
           <ul class="tidy">
             <li><code>libqsoefs</code>, the server <code>fs-qsoe</code>, <code>fscheck-qsoe</code> and
-                <code>mkfs-qsoe</code>. The journal, allocation groups, checksums and orphan list are
-                described under Highlights.</li>
+                <code>mkfs-qsoe</code>.</li>
+            <li>A write-ahead journal of whole metadata blocks commits every second, on
+                <code>fsync()</code> and synchronous writes, and at shutdown, with two device flushes
+                per commit; file data reaches the disk before the commit that makes it reachable. A
+                separate thread writes the commits, so no request waits for the journal unless it
+                asked to.</li>
+            <li>Allocation groups of 128&nbsp;MiB keep mounting and allocating bounded however large
+                and full the volume is. All metadata carries a CRC32C seeded from the volume's UUID,
+                so a stale block another volume left on the same sectors fails its check. Large
+                removes are freed in the background from an on-disk orphan list a crash cannot
+                lose.</li>
             <li>Hashed directories read at most three blocks for a lookup or an insertion; short
                 symbolic links live inside the inode; times are in nanoseconds;
                 <code>posix_fallocate()</code> and <code>fallocate(FALLOC_FL_KEEP_SIZE)</code>
@@ -557,6 +558,12 @@
                 the same script the build now uses to make system images. The progress box shows
                 <code>qupkg</code>'s gauge through a channel (<code>dwbox progressbox --infochan</code>).
                 Every install is logged in <code>/var/log/sysinstall.log</code>.</li>
+            <li><strong>Which disk, and where on it.</strong> A blank disk gets a GPT, an EFI System
+                Partition with a fresh FAT32 volume, a system volume and a data volume; a disk shared
+                with another system gets QSOE in its largest free extent, through
+                <code>gptadd</code>, which only ever adds. A disk with an MBR is left alone, and the
+                disk the stick is on is never a target. The screens say what will be done to the
+                disk, or why it will not, and the progress box cannot be closed with Ctrl-C.</li>
             <li><strong>The disk</strong>: the smaller of the two QSOE partitions becomes the system
                 volume, <code>qsoe-usr</code>, made only where empty or over a previous one; the larger
                 becomes <code>qsoe-data</code>, made only where none exists.</li>
@@ -579,7 +586,13 @@
             <div class="fold-body">
           <h3>Both kernels</h3>
           <ul class="tidy">
-            <li><strong>Timeouts</strong> on every blocking state; see Highlights. An absolute
+            <li><strong>Timeouts</strong> on every blocking state; see Highlights. A timed-out
+                condvar wait still takes its mutex back, and a condition variable keeps the clock it
+                was made with. On QSOE/L the first timed call starts a thread that sleeps until the
+                earliest deadline, then takes an expired waiter off its queue, or suspends a thread in
+                IPC and resumes it past its system call &mdash; recognized by its program counter
+                inside one armed window of the seam.</li>
+            <li><strong>Clocks.</strong> An absolute
                 <code>CLOCK_REALTIME</code> sleep ends at its deadline &mdash; it used to be read on
                 the monotonic clock and last decades once the wall clock was set &mdash; and an interval
                 too long to represent saturates instead of wrapping.</li>
@@ -591,7 +604,9 @@
             <li><strong>Runmasks</strong>: <code>QSOE_TCTL_RUNMASK</code> and its
                 <code>GET_AND_SET</code> forms, <code>posix_spawnattr_setrunmask()</code>, and
                 <code>on -C</code>. A mask that leaves out a thread's own hart is <code>EINVAL</code>:
-                threads do not move.</li>
+                threads do not move. <code>--reserved-harts=</code> on the boot command line keeps
+                harts for the threads that name them, and only root may name only reserved
+                harts.</li>
             <li><strong>Close-on-exec</strong> by every way of asking: <code>open(O_CLOEXEC)</code>,
                 <code>fcntl</code>, and <code>ConnectAttach</code>'s <code>QSOE_COF_CLOEXEC</code>. A
                 connection to one's own channel is always close-on-exec: inherited, it hung the spawn
